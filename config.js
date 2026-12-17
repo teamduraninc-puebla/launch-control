@@ -1,19 +1,17 @@
 /*
  * Configuración de Firebase para Launch Control.
  *
- * Reemplaza estos valores con los de tu proyecto:
- *   Firebase Console → ⚙ Configuración del proyecto → General → "Tus apps" → app web → firebaseConfig
+ * Valores de: Firebase Console → ⚙ Configuración del proyecto → General → "Tus apps" → app web.
+ * No uses el fragmento con "import ..." que muestra Firebase: aquí solo van los valores.
  *
  * Estos valores NO son secretos (Firebase los diseña para ir en el navegador);
  * es normal que queden públicos en GitHub. Lo que protege los datos son las reglas de firestore.rules.
- *
- * Mientras diga PEGA_AQUI, la página funciona en "modo local" (datos solo en tu navegador).
  */
 window.FIREBASE_CONFIG = {
-  apiKey: "PEGA_AQUI",
-  authDomain: "PEGA_AQUI.firebaseapp.com",
-  projectId: "PEGA_AQUI",
-  storageBucket: "PEGA_AQUI.appspot.com",
-  messagingSenderId: "PEGA_AQUI",
-  appId: "PEGA_AQUI"
+  apiKey: "AIzaSyDJzcjY7crD645YFrDRJM888zDdgg8PPZo",
+  authDomain: "launch-control-e3171.firebaseapp.com",
+  projectId: "launch-control-e3171",
+  storageBucket: "launch-control-e3171.firebasestorage.app",
+  messagingSenderId: "186252069454",
+  appId: "1:186252069454:web:ca8360408ac876ce94511f"
 };

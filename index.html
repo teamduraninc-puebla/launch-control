@@ -238,12 +238,15 @@ const safeUrl=u=>/^https:\/\//i.test(String(u||'').trim())?String(u).trim():'';
 const lsGet=k=>{try{return localStorage.getItem(k)}catch(e){return null}};
 const lsSet=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
 const TPL=JSON.parse(document.getElementById('tpl').textContent);
+/* plantilla de clase adicional (Clase 4, 5, …) con el carrito ya abierto. "!" = crítica */
+const XCLASS={obj:'Clase adicional con el carrito abierto: mantener la participación, entregar lo de la clase y asegurar que la venta siga funcionando.',acts:['Confirmar disponibilidad del equipo durante la clase.','Entregar el regalo o material de la clase, si aplica.','Atender solicitudes pendientes de manuales y regalos.','Gestionar tareas y rifa de la clase, si aplica.','Confirmar que la oferta y condiciones presentadas sean las vigentes.','!Verificar que los enlaces de pago sigan funcionando.','Verificar funcionamiento del contador interactivo.','!Confirmar disponibilidad del equipo comercial y de cobranza.','Verificar que el dashboard de ventas esté actualizado.','Registrar feedback, objeciones e incidencias de la clase.']};
+const extrasOf=l=>stagesOf(l).filter(s=>s.extra);
 const ST={pending:'Pendiente',progress:'En progreso',done:'Completada',blocked:'Bloqueada',na:'No aplica'};
 const PRI={alta:'Alta',media:'Media',baja:'Baja'};
 const CATS=['Atención comercial','Métodos de pago','Cobranza','Registro','Soporte','Materiales y entregables','Grupos de WhatsApp','Automatizaciones','Herramientas y plataformas','Comunicación interna','Autorizaciones','Otro'];
 const IST={open:'Abierta',working:'En resolución',resolved:'Resuelta'};
 const RR={ok:'Correcto',inc:'Con incidencia',nr:'No revisado'};
-const EV={launch_created:'Lanzamiento creado',launch_edited:'Lanzamiento editado',launch_archived:'Lanzamiento archivado',launch_unarchived:'Lanzamiento reactivado',act_created:'Actividad creada',act_started:'Actividad iniciada',act_completed:'Actividad completada',act_reopened:'Actividad reabierta',act_blocked:'Actividad bloqueada',act_unblocked:'Actividad desbloqueada',act_na:'Marcada como no aplica',act_status:'Estado modificado',owner_changed:'Responsable modificado',due_changed:'Fecha límite modificada',comment_added:'Comentario añadido',act_edited:'Actividad editada',act_deleted:'Actividad eliminada',incident_created:'Incidencia registrada',incident_status:'Incidencia actualizada',incident_resolved:'Incidencia resuelta',decision_created:'Decisión comercial registrada',review_created:'Revisión recurrente creada',review_check:'Control recurrente revisado',data_imported:'Respaldo importado'};
+const EV={launch_created:'Lanzamiento creado',launch_edited:'Lanzamiento editado',launch_archived:'Lanzamiento archivado',launch_unarchived:'Lanzamiento reactivado',act_created:'Actividad creada',act_started:'Actividad iniciada',act_completed:'Actividad completada',act_reopened:'Actividad reabierta',act_blocked:'Actividad bloqueada',act_unblocked:'Actividad desbloqueada',act_na:'Marcada como no aplica',act_status:'Estado modificado',owner_changed:'Responsable modificado',due_changed:'Fecha límite modificada',comment_added:'Comentario añadido',act_edited:'Actividad editada',act_deleted:'Actividad eliminada',incident_created:'Incidencia registrada',incident_status:'Incidencia actualizada',incident_resolved:'Incidencia resuelta',decision_created:'Decisión comercial registrada',review_created:'Revisión recurrente creada',review_check:'Control recurrente revisado',data_imported:'Respaldo importado',class_added:'Clase agregada',class_removed:'Clase quitada'};
 const VIEWS=[['lanzamientos','Lanzamientos'],['general','Vista general'],['actividades','Actividades y checklists'],['historial','Historial e incidencias']];
 const TZS=['America/Mexico_City','America/Bogota','America/Lima','America/Santiago','America/Caracas','America/Costa_Rica','America/New_York','America/Los_Angeles','America/Argentina/Buenos_Aires','Europe/Madrid','UTC'];
 
@@ -307,6 +310,7 @@ function windows(l){const d=l?.dates||{};const w={};
  if(d.c3)w.s5=[d.c3,d.cartOpen&&d.cartOpen>=d.c3?d.cartOpen:d.c3];
  if(d.cartOpen){w.s6=[d.cartOpen,d.cartClose||null];w.s7=[d.cartOpen,d.cartClose||null]}
  if(d.cartClose)w.s8=[d.cartClose,null];
+ extrasOf(l).forEach(s=>{if(s.date)w[s.id]=[s.date,s.date]});
  return w}
 function currentStages(l){const t=today(),w=windows(l),st=stagesOf(l);let cur=st.filter(s=>w[s.id]&&w[s.id][0]<=t&&(!w[s.id][1]||t<=w[s.id][1])).map(s=>s.id);
  if(cur.includes('s8'))cur=cur.filter(x=>x!=='s6');
@@ -359,7 +363,7 @@ function tplActs(){const out=[];TPL.stages.forEach(s=>s.acts.forEach((n,i)=>{con
 async function createLaunch(f,fromId,silent){
  const id='l'+rid(),now=nowISO();
  let stages=TPL.stages.map(s=>({id:s.id,name:s.name,obj:s.obj,rec:!!s.rec})),base=tplActs();
- if(fromId){const src=S.launches[fromId];stages=clone(src.stages||stages);const sa=fromId===S.cur?Object.values(S.acts):await store.all(`launches/${fromId}/acts`);base=sa.map(a=>({stage:a.stage,name:a.name,desc:a.desc||'',critical:!!a.critical,rec:!!a.rec,order:a.order||0,priority:a.priority||'media',owner:a.owner||''}))}
+ if(fromId){const src=S.launches[fromId];stages=clone(src.stages||stages).map(s=>s.extra?{...s,date:''}:s);const sa=fromId===S.cur?Object.values(S.acts):await store.all(`launches/${fromId}/acts`);base=sa.map(a=>({stage:a.stage,name:a.name,desc:a.desc||'',critical:!!a.critical,rec:!!a.rec,order:a.order||0,priority:a.priority||'media',owner:a.owner||''}))}
  const doc={name:f.name,expert:f.expert||'',product:f.product||'',owner:f.owner||'',dates:f.dates||{},freq:f.freq||'turno',shifts:f.shifts||['Mañana','Tarde','Noche'],links:f.links||[],stages,status:'active',createdAt:now,createdBy:S.me.id||null,from:fromId||null};
  await store.set('launches/'+id,doc);
  let done=0;if(!silent)progressModal(0,base.length);
@@ -403,11 +407,16 @@ function render(){
  else if(S.view==='general')h=vGeneral();
  else if(S.view==='actividades')h=vActs();
  else h=vHist();
- const fo=document.activeElement;const keep=fo&&v.contains(fo)&&/INPUT|TEXTAREA|SELECT/.test(fo.tagName)?fo.id:null;
- if(keep)return;
+ const fo=document.activeElement;
+ if(fo&&v.contains(fo)&&isTyping(fo))return;
+ const refocus=fo&&v.contains(fo)&&fo.id?fo.id:null;
  v.innerHTML=h;
- if(S.drawer){const f=document.activeElement;if(!(f&&$('#drawer').contains(f)&&/INPUT|TEXTAREA|SELECT/.test(f.tagName)))drawDrawer()}
+ if(refocus)document.getElementById(refocus)?.focus({preventScroll:true});
+ /* solo el panel de actividad se redibuja solo (guarda al instante); los formularios no, para no borrar lo que se está escribiendo */
+ if(S.drawer?.kind==='act'){const f=document.activeElement;if(!(f&&$('#drawer').contains(f)&&isTyping(f)))drawDrawer()}
 }
+/* campos donde la persona escribe: mientras tengan el foco no se redibuja la vista (las casillas no cuentan) */
+const isTyping=el=>/INPUT|TEXTAREA|SELECT/.test(el.tagName)&&!['checkbox','radio','button','submit'].includes(el.type);
 function renderShell(){
  const navH=VIEWS.map(([k,n])=>`<button class="${S.view===k?'on':''}" data-a="view" data-v="${k}">${esc(n)}</button>`).join('');
  $('#nav').innerHTML=navH;$('#mnav').innerHTML=navH;
@@ -447,8 +456,8 @@ function vGeneral(){
  const links=(l.links||[]).filter(x=>x.url||x.name);
  return `<div class="head"><div class="sp"><h1>${esc(l.name)}</h1>
   <div class="meta"><span><b>${esc(l.expert||'—')}</b> · ${esc(l.product||'—')}</span><span>Responsable: <b>${esc(l.owner||'Sin asignar')}</b></span>${l.status==='archived'?'<span class="pill">Archivado</span>':''}</div>
-  <div class="meta sm" style="margin-top:6px"><span>Inicio ${fd(d.start)}</span><span>Clase 1 ${fd(d.c1)}</span><span>Clase 2 ${fd(d.c2)}</span><span>Clase 3 ${fd(d.c3)}</span><span>Carrito ${fd(d.cartOpen)} → ${fd(d.cartClose)}</span></div></div>
-  <button class="btn" data-a="editlaunch">Editar</button></div>
+  <div class="meta sm" style="margin-top:6px"><span>Inicio ${fd(d.start)}</span><span>Clase 1 ${fd(d.c1)}</span><span>Clase 2 ${fd(d.c2)}</span><span>Clase 3 ${fd(d.c3)}</span>${extrasOf(l).map(s=>`<span>${esc(s.name)} ${fd(s.date)}</span>`).join('')}<span>Carrito ${fd(d.cartOpen)} → ${fd(d.cartClose)}</span></div></div>
+  <button class="btn" data-a="addclass">＋ Agregar clase</button><button class="btn" data-a="editlaunch">Editar</button></div>
  ${S.mode==='local'?localWarn():''}
  ${loadingNote()}
  <div class="hero"><div><div class="mut sm">Preparación general</div><div class="row" style="gap:14px;align-items:baseline"><span class="big">${p.p}%</span><span class="mut">${p.d} de ${p.t} actividades aplicables completadas</span></div><div class="bar" style="margin:12px 0 10px"><i style="width:${p.p}%"></i></div>
@@ -505,7 +514,7 @@ function vActs(){
  ${S.mode==='local'?localWarn():''}${loadingNote()}
  <div class="filters"><select id="f-owner" data-a="af" data-k="owner"><option value="">Todos los responsables</option>${own.map(o=>`<option ${S.af.owner===o?'selected':''}>${esc(o)}</option>`).join('')}</select>
  <select id="f-status" data-a="af" data-k="status"><option value="">Todos los estados</option>${Object.entries(ST).map(([k,n])=>`<option value="${k}" ${S.af.status===k?'selected':''}>${n}</option>`).join('')}<option value="over" ${S.af.status==='over'?'selected':''}>Vencidas</option></select>
- <span class="sp"></span><button class="btn sm" data-a="expand">Expandir todo</button><button class="btn sm" data-a="collapse">Contraer</button></div>
+ <span class="sp"></span><button class="btn sm" data-a="addclass">＋ Agregar clase</button><button class="btn sm" data-a="expand">Expandir todo</button><button class="btn sm" data-a="collapse">Contraer</button></div>
  ${stagesOf(l).map((s,i)=>stageCard(s,i,cur,false)).join('')}`}
 
 function vHist(){
@@ -637,6 +646,8 @@ function dLaunch(l){const isNew=!l;l=l||{dates:{},freq:'turno',shifts:['Mañana'
  <label class="f">Responsable general<input id="l-owner" list="team" value="${esc(l.owner||'')}"></label>
  <div class="grid3"><label class="f">Inicio<input type="date" id="l-start" value="${esc(d.start||'')}"></label><label class="f">Clase 1<input type="date" id="l-c1" value="${esc(d.c1||'')}"></label><label class="f">Clase 2<input type="date" id="l-c2" value="${esc(d.c2||'')}"></label>
  <label class="f">Clase 3<input type="date" id="l-c3" value="${esc(d.c3||'')}"></label><label class="f">Apertura de carrito<input type="date" id="l-co" value="${esc(d.cartOpen||'')}"></label><label class="f">Cierre de carrito<input type="date" id="l-cc" value="${esc(d.cartClose||'')}"></label></div>
+ ${!isNew?`<div class="grid3">${extrasOf(l).map(s=>`<label class="f">${esc(s.name)}<input type="date" id="lx-${esc(s.id)}" value="${esc(s.date||'')}"><button type="button" class="btn sm dan" style="justify-self:start" data-a="delclass" data-id="${esc(s.id)}">Quitar ${esc(s.name)}</button></label>`).join('')}</div>
+ <p class="mut xs" style="margin:0">Clases adicionales: agrégalas con «＋ Agregar clase» en la vista general o en actividades.</p>`:''}
  <div class="grid2"><label class="f">Controles recurrentes<select id="l-freq">${opt({turno:'Por turno',dia:'Diario'},l.freq||'turno')}</select></label><label class="f">Turnos (separados por coma)<input id="l-shifts" value="${esc((l.shifts||[]).join(', '))}"></label></div>
  <label class="f">Enlaces a herramientas oficiales (uno por línea: Nombre | https://…)<textarea id="l-links" placeholder="Excel de bienvenidas | https://…">${esc((l.links||[]).map(x=>(x.name||'')+' | '+(x.url||'')).join('\n'))}</textarea></label>
  ${isNew?`<label class="f">Estructura inicial<select id="l-base"><option value="">Plantilla limpia (8 etapas)</option>${Object.entries(S.launches).map(([id,x])=>`<option value="${esc(id)}">Duplicar estructura de: ${esc(x.name)}</option>`).join('')}</select></label><p class="mut xs">Duplicar copia etapas, actividades, responsables y marcas; todo inicia pendiente y sin fechas límite. El lanzamiento original no se modifica.</p>`:''}
@@ -734,8 +745,16 @@ document.addEventListener('click',async e=>{const t=e.target.closest('[data-a]')
   await store.set(`launches/${S.cur}/decs/${did}`,doc);if(!old)logEv('decision_created',{stage:doc.stage,note:dec.slice(0,120),owner:doc.owner});closeDrawer();toast(old?'Decisión actualizada':'Decisión registrada');return}
  if(a==='savelaunch'){const name=val('l-name');if(!name){toast('Escribe el nombre del lanzamiento');return}
   const f={name,expert:val('l-expert'),product:val('l-product'),owner:val('l-owner'),dates:{start:val('l-start'),c1:val('l-c1'),c2:val('l-c2'),c3:val('l-c3'),cartOpen:val('l-co'),cartClose:val('l-cc')},freq:val('l-freq'),shifts:val('l-shifts').split(',').map(x=>x.trim()).filter(Boolean),links:val('l-links').split('\n').map(x=>{const [n,...u]=x.split('|');return{name:(n||'').trim(),url:u.join('|').trim()}}).filter(x=>x.name||x.url)};
-  if(id){const old=S.launches[id];await store.update('launches/'+id,f);const ch=['name','expert','product','owner'].filter(k=>(old[k]||'')!==f[k]).concat(JSON.stringify(old.dates||{})!==JSON.stringify(f.dates)?['fechas']:[]);if(ch.length)logEv('launch_edited',{note:'Cambios: '+ch.join(', ')},id);closeDrawer();toast('Lanzamiento guardado');return}
+  if(id){const old=S.launches[id];let xch=false;
+   if(extrasOf(old).length){f.stages=stagesOf(old).map(s=>{if(!s.extra)return s;const nd=$('#lx-'+s.id)?val('lx-'+s.id):(s.date||'');if(nd!==(s.date||''))xch=true;return{...s,date:nd}});if(!xch)delete f.stages}
+   await store.update('launches/'+id,f);const ch=['name','expert','product','owner'].filter(k=>(old[k]||'')!==f[k]).concat(JSON.stringify(old.dates||{})!==JSON.stringify(f.dates)||xch?['fechas']:[]);if(ch.length)logEv('launch_edited',{note:'Cambios: '+ch.join(', ')},id);closeDrawer();toast('Lanzamiento guardado');return}
   const base=val('l-base');closeDrawer();await createLaunch(f,base||null);S.view='general';location.hash='general';rr();return}
+ if(a==='addclass'){const l=L();if(!l)return;const name='Clase '+(4+extrasOf(l).length);const date=await askClassDate(name);if(date===null)return;await addClass(name,date);return}
+ if(a==='delclass'){const l=L(),s=stagesOf(l).find(x=>x.id===id);if(!s)return;const xs=actsOf(id);
+  if(!await confirmBox(`¿Quitar <b>${esc(s.name)}</b> y sus ${xs.length} actividades? Su historial se conserva. Las clases adicionales siguientes se renumeran.`,'Quitar',true))return;
+  let n=4;const st=stagesOf(l).filter(x=>x.id!==id).map(x=>x.extra?{...x,name:'Clase '+(n++)}:x);
+  closeDrawer();await store.update('launches/'+S.cur,{stages:st});for(const x of xs)await store.del(apath(x));
+  logEv('class_removed',{note:s.name});toast(s.name+' quitada');return}
  if(a==='arch'){const l=L();const open=Object.values(S.incs).filter(i=>i.status!=='resolved').length;if(!await confirmBox(`¿Archivar «${esc(l.name)}»? Pasará a históricos y se podrá consultar.${open?`<br><br>${open} incidencias abiertas seguirán abiertas con su responsable y próxima acción.`:''}`,'Archivar'))return;
   await store.update('launches/'+S.cur,{status:'archived',archivedAt:nowISO()});logEv('launch_archived');closeDrawer();toast('Lanzamiento archivado');return}
  if(a==='unarch'){await store.update('launches/'+S.cur,{status:'active',archivedAt:null});logEv('launch_unarchived');closeDrawer();return}
@@ -767,6 +786,17 @@ document.addEventListener('change',async e=>{const t=e.target;
  await editAct(x,f,f==='name'?t.value.trim():t.value);if(f==='stage'){t.blur();drawDrawer()}
 });
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){if($('#modal').classList.contains('on'))return;closeDrawer()}if(e.key==='Enter'&&e.target.id==='d-cm'){e.preventDefault();document.querySelector('[data-a=comment]')?.click()}});
+function askClassDate(name){return new Promise(r=>{$('#mbox').innerHTML=`<b>Agregar ${esc(name)}</b><p class="mut sm" style="margin:0">Se crea una etapa con ${XCLASS.acts.length} actividades para una clase con el carrito abierto (entregas, enlaces de pago, contador, equipo comercial…). Puedes editarlas, quitarlas o añadir más.</p><label class="f">Fecha de la clase (opcional)<input type="date" id="m-d"></label><div class="row"><span class="sp"></span><button class="btn" id="m-no">Cancelar</button><button class="btn pri" id="m-yes">Agregar clase</button></div>`;$('#modal').classList.add('on');setTimeout(()=>$('#m-d').focus(),30);$('#m-no').onclick=()=>{closeModal();r(null)};$('#m-yes').onclick=()=>{const v=$('#m-d').value;closeModal();r(v)}})}
+async function addClass(name,date){
+ const l=L(),lid=S.cur;if(!l)return;const st=clone(stagesOf(l)),sid='x'+rid();
+ const stage={id:sid,name,obj:XCLASS.obj,rec:false,extra:true,date:date||''};
+ let at=-1;st.forEach((s,i)=>{if(s.id==='s5'||s.extra)at=i});if(at<0){const j=st.findIndex(s=>s.id==='s6');at=j<0?st.length-1:j-1}
+ st.splice(at+1,0,stage);
+ await store.update('launches/'+lid,{stages:st});
+ const now=nowISO();progressModal(0,XCLASS.acts.length);let done=0;
+ try{for(const [i,n] of XCLASS.acts.entries()){const c=n.startsWith('!');await store.set(`launches/${lid}/acts/a${rid()}`,{name:c?n.slice(1):n,stage:sid,desc:'',owner:'',due:'',status:'pending',priority:c?'alta':'media',critical:c,rec:false,order:(i+1)*10,createdAt:now,startedAt:null,completedAt:null,blockedAt:null,blockedMs:0,blockReason:'',evidence:'',comments:{}});progressModal(++done,XCLASS.acts.length)}}
+ catch(e){closeModal();toast('Se interrumpió: '+done+' de '+XCLASS.acts.length+' actividades guardadas.');return}
+ closeModal();logEv('class_added',{stage:sid,note:name+(date?' · '+fd(date):'')},lid);S.open[sid]=true;toast(name+' agregada con '+XCLASS.acts.length+' actividades');rr()}
 function askReason(){return new Promise(r=>{$('#mbox').innerHTML=`<b>Motivo de bloqueo</b><input id="m-r" placeholder="¿Qué impide avanzar? (opcional)"><div class="row"><span class="sp"></span><button class="btn" id="m-no">Cancelar</button><button class="btn pri" id="m-yes">Marcar bloqueada</button></div>`;$('#modal').classList.add('on');setTimeout(()=>$('#m-r').focus(),30);$('#m-no').onclick=()=>{closeModal();r(null)};$('#m-yes').onclick=()=>{const v=$('#m-r').value.trim();closeModal();r(v)};$('#m-r').onkeydown=ev=>{if(ev.key==='Enter')$('#m-yes').click()}})}
 window.addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(VIEWS.some(v=>v[0]===h)&&h!==S.view){S.view=h;rr()}});
 setInterval(()=>{if(S.ready&&!S.drawer)rr()},60000);

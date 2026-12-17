@@ -1,0 +1,25 @@
+rules_version = '2';
+// Reglas de Launch Control. Pégalas en Firebase Console → Firestore Database → Reglas → Publicar.
+// Permiten leer y escribir solo las colecciones que usa la app, y nunca borrar un lanzamiento completo
+// (las actividades sí se pueden eliminar desde la app). Todo lo demás queda bloqueado.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Lanzamientos: se crean, editan y archivan, pero no se borran.
+    match /launches/{launchId} {
+      allow read, create, update: if true;
+      allow delete: if false;
+
+      // Actividades, incidencias, decisiones, revisiones e historial de cada lanzamiento.
+      match /{sub}/{docId} {
+        allow read, write: if sub in ['acts', 'incs', 'decs', 'revs', 'logs'];
+      }
+    }
+
+    // Opciones generales (zona horaria, equipo).
+    match /config/{docId} {
+      allow read, create, update: if true;
+      allow delete: if false;
+    }
+  }
+}

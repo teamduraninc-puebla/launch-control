@@ -1,0 +1,804 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Launch Control</title>
+<meta name="description" content="Launch Control — seguimiento operativo de lanzamientos del equipo Duran Inc.">
+<meta name="robots" content="noindex,nofollow">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%2337352f'/%3E%3Ctext x='16' y='21' font-family='Arial' font-weight='700' font-size='13' fill='white' text-anchor='middle'%3ELC%3C/text%3E%3C/svg%3E">
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+<script src="config.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#191919);--side:light-dark(#f7f7f5,#202020);--ink:light-dark(#37352f,#e6e6e3);--mut:light-dark(#787774,#9b9a97);--line:light-dark(#e9e9e7,#2f2f2f);--hov:light-dark(rgba(55,53,47,.06),rgba(255,255,255,.06));--soft:light-dark(#f7f7f5,#232323);
+--gray:light-dark(#9b9a97,#8a8987);--blue:light-dark(#2383e2,#529cca);--green:light-dark(#448361,#4dab7a);--red:light-dark(#d44c47,#e06b66);--amber:light-dark(#cb912f,#d9a441);
+--blueb:light-dark(#e7f0fa,#1e2d3d);--greenb:light-dark(#edf3ec,#1f2e25);--redb:light-dark(#fbe9e8,#3a2321);--amberb:light-dark(#fbf3db,#3a311d);--grayb:light-dark(#f1f1ef,#2a2a2a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+button,input,select,textarea{font:inherit;color:inherit}
+a{color:var(--blue)}
+pre,.scroll{overflow-x:auto}
+h1{font-size:30px;line-height:1.15;margin:0 0 4px;font-weight:700;letter-spacing:-.01em}
+h2{font-size:17px;margin:0 0 10px;font-weight:600}
+h3{font-size:15px;margin:0;font-weight:600}
+.app{display:grid;grid-template-columns:250px minmax(0,1fr);min-height:100vh}
+aside{background:var(--side);border-right:1px solid var(--line);padding:14px 10px;position:sticky;top:0;height:100vh;overflow-y:auto;display:flex;flex-direction:column;gap:14px}
+.brand{font-weight:700;font-size:15px;padding:4px 8px;display:flex;align-items:center;gap:8px}
+.brand i{width:22px;height:22px;border-radius:6px;background:var(--ink);color:var(--bg);display:grid;place-items:center;font-style:normal;font-size:12px}
+.slabel{font-size:12px;color:var(--mut);padding:0 8px;margin-bottom:2px;font-weight:500}
+.nav button,.ll button{display:flex;width:100%;text-align:left;border:0;background:none;padding:7px 8px;border-radius:6px;cursor:pointer;gap:8px;align-items:center;min-height:34px}
+.nav button:hover,.ll button:hover{background:var(--hov)}
+.nav button.on,.ll button.on{background:var(--hov);font-weight:600}
+.ll button span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}
+.ll small{color:var(--mut)}
+.sfoot{margin-top:auto;display:grid;gap:6px}
+.mode{font-size:12px;color:var(--mut);padding:6px 8px;display:flex;gap:6px;align-items:flex-start;line-height:1.35}
+.dot{width:8px;height:8px;border-radius:50%;flex:none;margin-top:4px;background:var(--gray)}
+.dot.ok{background:var(--green)}.dot.warn{background:var(--amber)}
+.top{display:none}
+main{padding:28px clamp(16px,4vw,48px) 80px;max-width:1240px;width:100%}
+.btn{border:1px solid var(--line);background:var(--bg);border-radius:6px;padding:7px 12px;cursor:pointer;min-height:36px;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.btn:hover{background:var(--hov)}
+.btn.pri{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.btn.pri:hover{opacity:.9}
+.btn.ghost{border-color:transparent}
+.btn.sm{padding:4px 9px;min-height:30px;font-size:13px}
+.btn.dan{color:var(--red)}
+.btn[disabled]{opacity:.5;cursor:default}
+:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+input[type=text],input[type=url],input[type=date],input[type=time],input[type=datetime-local],select,textarea,input:not([type]){border:1px solid var(--line);background:var(--bg);border-radius:6px;padding:7px 9px;font-size:16px;width:100%;min-height:38px}
+textarea{min-height:76px;resize:vertical}
+label.f{display:grid;gap:4px;font-size:13px;color:var(--mut)}
+label.f>*{color:var(--ink)}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.sp{flex:1}
+.mut{color:var(--mut)}
+.sm{font-size:13px}
+.xs{font-size:12px}
+.head{display:flex;gap:16px;align-items:flex-start;flex-wrap:wrap;margin-bottom:22px}
+.meta{display:flex;gap:6px 18px;flex-wrap:wrap;color:var(--mut);font-size:14px}
+.meta b{color:var(--ink);font-weight:500}
+.hero{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:28px;padding:22px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line);margin-bottom:22px;align-items:center}
+.big{font-size:52px;font-weight:700;line-height:1;letter-spacing:-.02em}
+.bar{height:8px;background:var(--grayb);border-radius:99px;overflow:hidden}
+.bar>i{display:block;height:100%;background:var(--green);border-radius:99px}
+.bar.b>i{background:var(--blue)}
+.bar.thin{height:5px}
+.counts{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+.cnt{padding:10px 12px;border-radius:8px;background:var(--soft)}
+.cnt b{display:block;font-size:24px;line-height:1.1;font-weight:700}
+.cnt span{font-size:12px;color:var(--mut)}
+.cnt.blocked b{color:var(--red)}.cnt.over b{color:var(--amber)}.cnt.progress b{color:var(--blue)}.cnt.done b{color:var(--green)}
+.warnbox{border:1px solid color-mix(in srgb,var(--amber) 45%,transparent);background:var(--amberb);border-radius:8px;padding:12px 14px;margin-bottom:18px}
+.warnbox b{color:light-dark(#8a5d10,#e8bb62)}
+.infobox{border:1px solid var(--line);background:var(--soft);border-radius:8px;padding:12px 14px;margin-bottom:18px;font-size:14px}
+.cols{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:28px;align-items:start}
+.panel{margin-bottom:26px}
+.panel h2{display:flex;gap:8px;align-items:center}
+.stage{border:1px solid var(--line);border-radius:10px;margin-bottom:10px;background:var(--bg)}
+.shead{display:flex;gap:12px;align-items:center;padding:12px 14px;cursor:pointer;border-radius:10px}
+.shead:hover{background:var(--hov)}
+.snum{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-size:12px;font-weight:600;background:var(--grayb);color:var(--mut);flex:none}
+.snum.done{background:var(--green);color:#fff}.snum.cur{background:var(--blue);color:#fff}
+.sinfo{flex:1;display:grid;gap:5px}
+.sinfo .row{gap:6px 10px}
+.chev{color:var(--mut);transition:transform .15s}
+.open .chev{transform:rotate(90deg)}
+.sbody{padding:0 8px 10px 8px;border-top:1px solid var(--line)}
+.sobj{font-size:13px;color:var(--mut);padding:10px 8px 4px}
+.act{display:flex;gap:10px;align-items:flex-start;padding:7px 8px;border-radius:6px}
+.act:hover{background:var(--hov)}
+.act input[type=checkbox]{width:18px;height:18px;margin:2px 0 0;flex:none;accent-color:var(--green);cursor:pointer}
+.act .nm{flex:1;cursor:pointer;display:grid;gap:2px}
+.act .nm>span{overflow-wrap:anywhere}
+.act.done .nm>span:first-child{color:var(--mut);text-decoration:line-through;text-decoration-color:var(--line)}
+.act.na .nm>span:first-child{color:var(--mut);font-style:italic}
+.am{display:flex;gap:4px 10px;flex-wrap:wrap;font-size:12px;color:var(--mut)}
+.pill{display:inline-flex;align-items:center;gap:4px;font-size:12px;padding:1px 8px;border-radius:99px;background:var(--grayb);color:var(--mut);white-space:nowrap;font-weight:500}
+.pill.progress{background:var(--blueb);color:var(--blue)}.pill.done{background:var(--greenb);color:var(--green)}.pill.blocked{background:var(--redb);color:var(--red)}.pill.over,.pill.crit{background:var(--amberb);color:light-dark(#9a6a14,#e0ad4f)}
+.pill.open{background:var(--redb);color:var(--red)}.pill.working{background:var(--blueb);color:var(--blue)}.pill.resolved{background:var(--greenb);color:var(--green)}
+.addrow{padding:6px 8px}
+.list{display:grid}
+.li{padding:9px 0;border-bottom:1px solid var(--line);display:grid;gap:2px}
+.li:last-child{border-bottom:0}
+.li.click{cursor:pointer}.li.click:hover{background:var(--hov)}
+.empty{color:var(--mut);font-size:14px;padding:8px 0}
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin-bottom:18px;overflow-x:auto}
+.tabs button{flex:none;border:0;background:none;padding:9px 12px;cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-1px;white-space:nowrap;color:var(--mut);min-height:40px}
+.tabs button.on{color:var(--ink);border-color:var(--ink);font-weight:600}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th{text-align:left;font-weight:500;color:var(--mut);font-size:12px;padding:8px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+tr.click{cursor:pointer}tr.click:hover td{background:var(--hov)}
+.filters{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+.filters select,.filters input{width:auto;min-width:150px}
+.drawer{position:fixed;inset:0 0 0 auto;width:min(520px,100vw);background:var(--bg);border-left:1px solid var(--line);box-shadow:-12px 0 40px rgba(0,0,0,.12);z-index:20;display:flex;flex-direction:column;transform:translateX(105%);transition:transform .18s}
+.drawer.on{transform:none}
+.dhead{display:flex;align-items:center;gap:8px;padding:12px 16px;border-bottom:1px solid var(--line)}
+.dbody{padding:16px;overflow-y:auto;display:grid;gap:14px;align-content:start;flex:1}
+.scrim{position:fixed;inset:0;background:rgba(0,0,0,.18);z-index:19;display:none}
+.scrim.on{display:block}
+.modal{position:fixed;inset:0;display:none;place-items:center;z-index:30;background:rgba(0,0,0,.3);padding:16px}
+.modal.on{display:grid}
+.mbox{background:var(--bg);border-radius:12px;padding:20px;width:min(480px,100%);display:grid;gap:14px;box-shadow:0 20px 60px rgba(0,0,0,.25);max-height:90vh;overflow:auto}
+.mbox textarea{min-height:240px;font-family:ui-monospace,monospace;font-size:12px}
+.toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:9px 16px;border-radius:8px;z-index:40;font-size:14px;display:none;max-width:90vw}
+.toast.on{display:block}
+.hr{height:1px;background:var(--line);margin:4px 0}
+.kv{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 14px;font-size:13px}
+.kv span:nth-child(odd){color:var(--mut)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:6px;overflow:hidden}
+.seg button{border:0;background:none;padding:5px 10px;cursor:pointer;font-size:13px;min-height:32px;border-right:1px solid var(--line)}
+.seg button:last-child{border-right:0}
+.seg button.on.ok{background:var(--greenb);color:var(--green);font-weight:600}
+.seg button.on.inc{background:var(--redb);color:var(--red);font-weight:600}
+.seg button.on.nr{background:var(--grayb);font-weight:600}
+.rec{background:var(--soft);border-radius:8px;padding:12px;margin:10px 0 4px}
+.ctl{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 12px;padding:9px 0;border-bottom:1px solid var(--line);align-items:center}
+.ctl:last-child{border-bottom:0}
+.ctl input{grid-column:1/-1;min-height:32px;padding:4px 9px;font-size:16px;border-color:transparent;background:transparent}.ctl input:hover,.ctl input:focus{border-color:var(--line);background:var(--bg)}
+.brow{display:grid;grid-template-columns:minmax(0,180px) minmax(0,1fr) 60px;gap:10px;align-items:center;font-size:13px;padding:3px 0}
+.brow .bar{height:14px;border-radius:4px}.brow .bar>i{border-radius:4px;background:var(--blue)}
+.links a{margin-right:14px;font-size:14px}
+.chip{display:inline-flex;gap:6px;align-items:center;font-size:13px;padding:3px 10px;border-radius:99px;background:var(--blueb);color:var(--blue);font-weight:500}
+.lrow{display:grid;grid-template-columns:minmax(0,1fr) 180px;gap:14px;align-items:center;padding:14px 0;border-bottom:1px solid var(--line);cursor:pointer}
+.lrow:hover{background:var(--hov)}
+.note{font-size:13px;color:var(--mut);border-left:3px solid var(--line);padding-left:10px;margin:8px 0 14px}
+@media(max-width:900px){
+ .app{display:block}
+ aside{display:none}
+ .top{display:flex;position:sticky;top:0;z-index:10;background:var(--bg);border-bottom:1px solid var(--line);padding:8px 12px;gap:8px;align-items:center;flex-wrap:wrap}
+ .top select{flex:1;width:auto;min-width:0}
+ .top .tabs{width:100%;margin:0;border:0}
+ main{padding:18px 16px 80px}
+ .hero,.cols{grid-template-columns:minmax(0,1fr)}
+ .counts{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .big{font-size:44px}
+}
+@media(max-width:600px){
+ .grid2,.grid3{grid-template-columns:minmax(0,1fr)}
+ h1{font-size:24px}
+ .lrow{grid-template-columns:minmax(0,1fr)}
+ table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mut)}.stack td:empty{display:none}
+ .brow{grid-template-columns:minmax(0,1fr) 40px}.brow .bar{grid-column:1/-1;grid-row:2}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+.gate{position:fixed;inset:0;z-index:50;background:var(--side);display:grid;place-items:center;padding:16px}
+.gate[hidden]{display:none}
+.gbox{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:28px 24px;width:min(380px,100%);display:grid;gap:14px;box-shadow:0 20px 60px rgba(0,0,0,.08)}
+.gerr{color:var(--red);font-size:13px;min-height:18px;margin:0}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<div class="gate" id="gate" hidden>
+ <form class="gbox" id="gform" autocomplete="on">
+  <div class="brand" style="padding:0"><i>LC</i>Launch Control</div>
+  <div class="mut sm">Seguimiento de lanzamientos · Duran Inc</div>
+  <label class="f">Contraseña del equipo<input type="password" id="g-pass" autocomplete="current-password" required></label>
+  <label class="f">Tu nombre (para firmar los cambios)<input id="g-name" autocomplete="name" placeholder="Ej. Ana" required></label>
+  <p class="gerr" id="g-err"></p>
+  <button class="btn pri" type="submit" style="justify-content:center">Entrar</button>
+ </form>
+</div>
+<div class="app">
+ <aside id="side">
+  <div class="brand"><i>LC</i>Launch Control</div>
+  <div><div class="slabel">Secciones</div><div class="nav" id="nav"></div></div>
+  <div><div class="slabel">Lanzamientos activos</div><div class="ll" id="ll"></div></div>
+  <div class="sfoot">
+   <div class="mode" id="mode"><span class="dot"></span><span>Conectando…</span></div>
+   <button class="btn ghost" data-a="settings">⋯ Opciones</button>
+  </div>
+ </aside>
+ <div>
+  <div class="top" id="top">
+   <b>Launch Control</b>
+   <select id="msel" aria-label="Lanzamiento"></select>
+   <button class="btn sm" data-a="settings" aria-label="Opciones">⋯</button>
+   <div class="tabs" id="mnav"></div>
+  </div>
+  <main id="view"><p class="mut">Cargando Launch Control…</p></main>
+ </div>
+</div>
+<div class="scrim" id="scrim" data-a="close"></div>
+<div class="drawer" id="drawer" role="dialog" aria-modal="true"><div class="dhead"><b id="dtitle"></b><span class="sp"></span><button class="btn ghost sm" data-a="close" aria-label="Cerrar">✕</button></div><div class="dbody" id="dbody"></div></div>
+<div class="modal" id="modal"><div class="mbox" id="mbox"></div></div>
+<div class="toast" id="toast"></div>
+<input type="file" id="impfile" accept=".json,application/json" hidden>
+
+<script type="application/json" id="tpl">
+{"stages":[
+{"id":"s1","name":"Preparación operativa","obj":"Garantizar que el equipo, las herramientas y los materiales estén preparados antes del lanzamiento.","acts":["Crear y preparar los grupos de WhatsApp del lanzamiento.","Crear o actualizar el Excel de control de grupos.","Verificar que todo el equipo tenga acceso a Fluxi o ManyChat.","Confirmar que el equipo de ventas esté preparado.","Asignar tareas y responsabilidades.","Definir la distribución inicial de leads.","Revisar la estructura y calendario del lanzamiento.","Revisar los productos que se venderán.","Confirmar precios y condiciones comerciales.","Preparar manuales, regalos y materiales.","Confirmar la dinámica de las rifas.","Revisar las automatizaciones necesarias.","Confirmar que los responsables conocen sus funciones."]},
+{"id":"s2","name":"Prelanzamiento","obj":"Preparar y ejecutar las actividades correspondientes al día anterior al inicio de las clases.","acts":["Confirmar que el manual esté terminado y disponible.","Programar mensajes de WhatsApp para entregar el manual.","Verificar que los mensajes y enlaces funcionen correctamente.","Preparar el manual para posibles reenvíos.","Confirmar que el regalo de la primera clase esté disponible.","Preparar automatizaciones de entrega de regalos.","Preparar alternativa de envío manual si falla la plataforma.","Confirmar disponibilidad del equipo para iniciar la semana de venta."]},
+{"id":"s3","name":"Clase 1","obj":"Ejecutar correctamente las actividades de activación, participación y entrega de materiales.","acts":["Confirmar que el equipo esté operativo durante la clase.","Entregar el manual a quienes no lo recibieron.","Entregar el regalo correspondiente.","Verificar funcionamiento de la automatización de entrega.","Atender solicitudes de «Quiero mi regalo».","Recopilar las tareas solicitadas por el experto.","Registrar la cantidad de tareas recibidas.","Seleccionar aproximadamente 40 capturas de tareas, cuando corresponda.","Entregar reporte y capturas al responsable del contador de la siguiente clase.","Identificar a la persona ganadora de la rifa.","Entregar los datos de la persona ganadora al responsable.","Registrar incidencias relevantes de la clase."]},
+{"id":"s4","name":"Clase 2","obj":"Mantener la participación y preparar el grupo VIP y la apertura de carrito.","acts":["Confirmar disponibilidad del equipo.","Gestionar solicitudes pendientes de manuales y regalos.","Gestionar tareas y rifas correspondientes, si aplica.","Confirmar que los grupos VIP estén creados.","Verificar que los enlaces de grupos VIP funcionen.","Configurar enlaces VIP en Fluxi o ManyChat.","Preparar mensajes de invitación.","Distribuir los enlaces VIP en los grupos correspondientes.","Verificar que los interesados puedan ingresar.","Registrar feedback y objeciones relevantes.","Revisar preparación para la apertura de carrito."]},
+{"id":"s5","name":"Clase 3 y apertura de carrito","obj":"Garantizar que todos los elementos comerciales estén disponibles antes de presentar la oferta e iniciar las ventas.","acts":["!Confirmar oferta final aprobada.","!Confirmar precio y condiciones comerciales.","Preparar PDF de la oferta.","Preparar temario del programa.","Preparar calendario del programa.","!Verificar enlaces de pago de México.","!Verificar enlaces de pago de Estados Unidos.","!Verificar enlaces de pago de Colombia.","!Verificar enlaces de pago de Costa Rica.","!Verificar enlaces de pago de Chile.","!Verificar enlaces de pago de Perú.","!Verificar enlaces de pago de Venezuela.","!Verificar enlaces de pago internacionales.","Confirmar alternativas de pago autorizadas.","Confirmar política de cuotas y excepciones.","Preparar archivo oficial de enlaces de pago.","!Confirmar que el formulario de registro esté listo.","Confirmar que el Excel de bienvenidas esté listo.","!Confirmar que el dashboard de ventas esté listo.","Verificar el funcionamiento del contador interactivo.","!Confirmar disponibilidad del equipo de cobranza.","Confirmar que el mensaje de bienvenida esté preparado.","!Confirmar disponibilidad del equipo comercial.","Confirmar apertura efectiva del carrito."]},
+{"id":"s6","name":"Venta activa","obj":"Supervisar que la operación comercial se esté ejecutando correctamente durante todo el periodo de venta. Controles recurrentes por día o turno.","rec":true,"acts":["Verificar que los leads estén siendo atendidos.","Verificar que los leads estén asignados.","Verificar disponibilidad de vendedores.","Verificar que se utilicen los enlaces de pago correctos.","Verificar que se soliciten comprobantes y datos de registro.","Verificar funcionamiento del seguimiento a los 15 minutos.","Verificar asignación de llamadas a los 30 minutos.","Verificar reasignación si una llamada no inicia en 5 minutos.","Verificar atención de intentos de pago fallidos.","Verificar disponibilidad de alternativas de pago.","Verificar atención de pagos rechazados.","Verificar cumplimiento de la política de cuotas.","Verificar recopilación de objeciones comerciales.","Verificar recopilación de resultados de llamadas.","Revisar incidencias y bloqueos comerciales.","Revisar avance general de ventas.","Registrar decisiones comerciales extraordinarias."]},
+{"id":"s7","name":"Validación, registro y bienvenida","obj":"Supervisar que los procesos actuales de cobranza, registro y entrega a soporte estén funcionando. Corre en paralelo con la venta activa. No se capturan datos de alumnas ni comprobantes: solo enlaces a las herramientas oficiales.","rec":true,"acts":["Verificar que los comprobantes se estén recibiendo correctamente.","Verificar que los pagos estén siendo confirmados.","Verificar que los expedientes se estén registrando en Forms.","Verificar que el dashboard de ventas esté actualizado.","Verificar que el Excel de bienvenidas esté actualizado.","Verificar que las incidencias de pago estén siendo atendidas.","Verificar envío de mensajes de bienvenida.","Verificar transferencia de información al equipo de soporte.","Revisar si existen pagos pendientes de confirmación.","Revisar si existen registros o bienvenidas pendientes.","Registrar incidencias relevantes."]},
+{"id":"s8","name":"Cierre del lanzamiento","obj":"Cerrar correctamente la operación y conservar los resultados y aprendizajes.","acts":["Confirmar cierre del carrito.","Verificar que no existan leads urgentes sin atender.","Revisar pagos pendientes de validación.","Revisar incidencias financieras abiertas.","Confirmar actualización final del dashboard de ventas.","Verificar consistencia del contador interactivo.","Entregar base de datos de bienvenidas.","Entregar reporte de comisiones.","Entregar reporte de llamadas.","Entregar reporte de objeciones.","Registrar decisiones comerciales realizadas durante el lanzamiento.","Revisar incidencias operativas.","Identificar posibles cuellos de botella.","Registrar aprendizajes.","Definir mejoras para el siguiente lanzamiento.","Confirmar entrega final al equipo de soporte.","Archivar el lanzamiento."]}
+]}
+</script>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const rid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+const clone=o=>JSON.parse(JSON.stringify(o??null));
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const safeUrl=u=>/^https:\/\//i.test(String(u||'').trim())?String(u).trim():'';
+const lsGet=k=>{try{return localStorage.getItem(k)}catch(e){return null}};
+const lsSet=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
+const TPL=JSON.parse(document.getElementById('tpl').textContent);
+const ST={pending:'Pendiente',progress:'En progreso',done:'Completada',blocked:'Bloqueada',na:'No aplica'};
+const PRI={alta:'Alta',media:'Media',baja:'Baja'};
+const CATS=['Atención comercial','Métodos de pago','Cobranza','Registro','Soporte','Materiales y entregables','Grupos de WhatsApp','Automatizaciones','Herramientas y plataformas','Comunicación interna','Autorizaciones','Otro'];
+const IST={open:'Abierta',working:'En resolución',resolved:'Resuelta'};
+const RR={ok:'Correcto',inc:'Con incidencia',nr:'No revisado'};
+const EV={launch_created:'Lanzamiento creado',launch_edited:'Lanzamiento editado',launch_archived:'Lanzamiento archivado',launch_unarchived:'Lanzamiento reactivado',act_created:'Actividad creada',act_started:'Actividad iniciada',act_completed:'Actividad completada',act_reopened:'Actividad reabierta',act_blocked:'Actividad bloqueada',act_unblocked:'Actividad desbloqueada',act_na:'Marcada como no aplica',act_status:'Estado modificado',owner_changed:'Responsable modificado',due_changed:'Fecha límite modificada',comment_added:'Comentario añadido',act_edited:'Actividad editada',act_deleted:'Actividad eliminada',incident_created:'Incidencia registrada',incident_status:'Incidencia actualizada',incident_resolved:'Incidencia resuelta',decision_created:'Decisión comercial registrada',review_created:'Revisión recurrente creada',review_check:'Control recurrente revisado',data_imported:'Respaldo importado'};
+const VIEWS=[['lanzamientos','Lanzamientos'],['general','Vista general'],['actividades','Actividades y checklists'],['historial','Historial e incidencias']];
+const TZS=['America/Mexico_City','America/Bogota','America/Lima','America/Santiago','America/Caracas','America/Costa_Rica','America/New_York','America/Los_Angeles','America/Argentina/Buenos_Aires','Europe/Madrid','UTC'];
+
+const S={mode:'loading',ready:false,launches:{},settings:{tz:'America/Mexico_City',team:[]},cur:null,acts:{},incs:{},decs:{},revs:{},logs:{},loaded:{},view:'general',sub:'historial',open:{},drawer:null,me:{id:null,local:''},names:{},hf:{},af:{},revSel:{},showArch:false,cmp:null,lprog:{},histN:150,ro:false};
+let DB=null,U=null;
+const CFG_OK=!!(window.FIREBASE_CONFIG?.apiKey&&window.FIREBASE_CONFIG?.projectId&&!/PEGA_AQUI/.test(window.FIREBASE_CONFIG.apiKey));
+
+/* ---------- storage: shared db, or local fallback ---------- */
+const LK='launch-control-v1-local';
+const local={data:{},subs:[]};
+const parentOf=p=>p.split('/').slice(0,-1).join('/');
+function lload(){try{local.data=JSON.parse(lsGet(LK)||'{}')||{}}catch(e){local.data={}}}
+function lsave(){lsSet(LK,JSON.stringify(local.data))}
+const ldocs=c=>Object.keys(local.data).filter(p=>parentOf(p)===c).map(p=>({id:p.split('/').pop(),...clone(local.data[p])}));
+const lnotify=c=>local.subs.filter(s=>s.c===c).forEach(s=>s.cb(ldocs(c),{fromCache:false}));
+function merge(a,b){const o=Array.isArray(a)||typeof a!=='object'||!a?{}:{...a};for(const k in b){const v=b[k];o[k]=(v&&typeof v==='object'&&!Array.isArray(v)&&o[k]&&typeof o[k]==='object'&&!Array.isArray(o[k]))?merge(o[k],v):clone(v)}return o}
+const qs={};
+function q(path,fn){const p=(qs[path]||Promise.resolve()).catch(()=>{}).then(fn);qs[path]=p;return p}
+async function call(fn){for(let i=0;;i++){try{return await fn()}catch(e){const c=e?.code;if((c==='unavailable'&&i<2)||(c==='resource-exhausted'&&i<3)||(c==='aborted'&&i<3)){await sleep(500*2**i+Math.random()*400);continue}throw e}}}
+function werr(e){console.error(e);const c=e?.code;if(c==='permission-denied'&&S.mode==='cloud'){S.ro=true;toast('No se pudo guardar: la base de datos rechazó el cambio (revisa las reglas de Firestore).')}else if(c==='resource-exhausted')toast('No se pudo guardar: se alcanzó el límite diario gratuito de Firebase. Se restablece mañana.');else toast('No se pudo guardar el cambio. Revisa tu conexión e inténtalo de nuevo.');throw e}
+const store={
+ watch(c,cb){
+  if(DB)return DB.collection(c).onSnapshot({includeMetadataChanges:true},s=>cb(s.docs.map(d=>({id:d.id,...d.data()})),s.metadata),e=>{console.error(e);toast(e?.code==='permission-denied'?'La base de datos rechazó la lectura: revisa las reglas de Firestore.':'Se perdió la conexión en vivo con los datos ('+e.code+'). Recarga la página.')});
+  const s={c,cb};local.subs.push(s);setTimeout(()=>cb(ldocs(c),{fromCache:false}));return()=>{local.subs=local.subs.filter(x=>x!==s)}},
+ set(path,data){if(DB)return q(path,()=>call(()=>DB.doc(path).set(data))).catch(werr);local.data[path]=clone(data);lsave();lnotify(parentOf(path));return Promise.resolve()},
+ /* update = fusión profunda de mapas (equivale a set con merge en Firestore) */
+ update(path,data){if(DB)return q(path,()=>call(()=>DB.doc(path).set(data,{merge:true}))).catch(werr);local.data[path]=merge(local.data[path]||{},data);lsave();lnotify(parentOf(path));return Promise.resolve()},
+ del(path){if(DB)return q(path,()=>call(()=>DB.doc(path).delete())).catch(werr);delete local.data[path];lsave();lnotify(parentOf(path));return Promise.resolve()},
+ async all(c){if(DB){const s=await call(()=>DB.collection(c).get());return s.docs.map(d=>({id:d.id,...d.data()}))}return ldocs(c)}
+};
+
+/* ---------- time ---------- */
+const tz=()=>S.settings.tz||'America/Mexico_City';
+function wall(d=new Date()){try{const p=Object.fromEntries(new Intl.DateTimeFormat('en-CA',{timeZone:tz(),year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(d).map(x=>[x.type,x.value]));return `${p.year}-${p.month}-${p.day}T${p.hour}:${p.minute}`}catch(e){return d.toISOString().slice(0,16)}}
+const today=()=>wall().slice(0,10);
+const nowISO=()=>new Date().toISOString();
+function wallToISO(w){if(!w)return null;if(w.length===10)w+='T00:00';const base=Date.parse(w+':00Z');let t=base;for(let i=0;i<3;i++){t-=Date.parse(wall(new Date(t))+':00Z')-base}return new Date(t).toISOString()}
+const isoWall=i=>i?wall(new Date(i)):'';
+const MES=['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
+function fd(s){if(!s)return '—';const [y,m,d]=s.slice(0,10).split('-');return `${+d} ${MES[+m-1]}${y!==today().slice(0,4)?' '+y:''}`}
+function fdt(iso){if(!iso)return '—';const w=isoWall(iso);return fd(w)+' '+w.slice(11,16)}
+const fdue=d=>d?fd(d)+(d.length>10?' '+d.slice(11,16):''):'';
+function dur(ms){if(ms==null||isNaN(ms))return '—';ms=Math.max(0,ms);const m=Math.round(ms/6e4);if(m<60)return m+' min';const h=Math.floor(m/60);if(h<48)return h+' h'+(m%60?' '+m%60+' min':'');const d=Math.floor(h/24);return d+' d'+(h%24?' '+h%24+' h':'')}
+const addDays=(s,n)=>{const t=new Date(Date.parse(s+'T00:00:00Z')+n*864e5);return t.toISOString().slice(0,10)};
+const daysBetween=(a,b)=>Math.round((Date.parse(b+'T00:00:00Z')-Date.parse(a+'T00:00:00Z'))/864e5);
+const median=xs=>{if(!xs.length)return null;const s=[...xs].sort((a,b)=>a-b),m=s.length>>1;return s.length%2?s[m]:(s[m-1]+s[m])/2};
+
+/* ---------- derived ---------- */
+const L=()=>S.launches[S.cur];
+const stagesOf=l=>(l?.stages||[]);
+const actsOf=(sid,src=S.acts)=>Object.values(src).filter(a=>a.stage===sid).sort((a,b)=>(a.order||0)-(b.order||0));
+const isOver=a=>!!a.due&&!['done','na'].includes(a.status)&&(a.due.length<=10?a.due<today():a.due<wall());
+const lateDone=a=>!!(a.due&&a.status==='done'&&a.completedAt&&(a.due.length<=10?isoWall(a.completedAt).slice(0,10)>a.due:isoWall(a.completedAt)>a.due));
+const blockedMs=a=>(a.blockedMs||0)+(a.status==='blocked'&&a.blockedAt?Date.now()-Date.parse(a.blockedAt):0);
+function prog(list){const xs=list.filter(a=>!a.rec&&a.status!=='na');const d=xs.filter(a=>a.status==='done').length;return{d,t:xs.length,p:xs.length?Math.round(d*100/xs.length):0,complete:xs.length>0&&d===xs.length}}
+function counts(list){const xs=list.filter(a=>!a.rec&&a.status!=='na');return{pending:xs.filter(a=>a.status==='pending').length,progress:xs.filter(a=>a.status==='progress').length,blocked:xs.filter(a=>a.status==='blocked').length,over:xs.filter(isOver).length,done:xs.filter(a=>a.status==='done').length}}
+function windows(l){const d=l?.dates||{};const w={};
+ if(d.start)w.s1=[d.start,d.c1?addDays(d.c1,-2):null];
+ if(d.c1){w.s2=[addDays(d.c1,-1),addDays(d.c1,-1)];w.s3=[d.c1,d.c1]}
+ if(d.c2)w.s4=[d.c2,d.c2];
+ if(d.c3)w.s5=[d.c3,d.cartOpen&&d.cartOpen>=d.c3?d.cartOpen:d.c3];
+ if(d.cartOpen){w.s6=[d.cartOpen,d.cartClose||null];w.s7=[d.cartOpen,d.cartClose||null]}
+ if(d.cartClose)w.s8=[d.cartClose,null];
+ return w}
+function currentStages(l){const t=today(),w=windows(l),st=stagesOf(l);let cur=st.filter(s=>w[s.id]&&w[s.id][0]<=t&&(!w[s.id][1]||t<=w[s.id][1])).map(s=>s.id);
+ if(cur.includes('s8'))cur=cur.filter(x=>x!=='s6');
+ if(!cur.length){const past=st.filter(s=>w[s.id]&&w[s.id][0]<=t);if(past.length)cur=[past[past.length-1].id]}
+ if(!cur.length){const f=st.find(s=>!prog(actsOf(s.id)).complete);if(f)cur=[f.id]}
+ return cur}
+const recActs=sid=>actsOf(sid).filter(a=>a.rec&&a.status!=='na');
+const revsOf=sid=>Object.values(S.revs).filter(r=>r.stage===sid).sort((a,b)=>(b.date+b.shift).localeCompare(a.date+a.shift)||(b.createdAt||'').localeCompare(a.createdAt||''));
+function revStat(r){const cs=recActs(r.stage);let ok=0,inc=0,nr=0;cs.forEach(a=>{const x=r.results?.[a.id]?.r;if(x==='ok')ok++;else if(x==='inc')inc++;else nr++});return{ok,inc,nr,t:cs.length}}
+function events(){return Object.values(S.logs).flatMap(b=>Object.entries(b.events||{}).map(([id,e])=>({id,...e}))).sort((a,b)=>(b.at||'').localeCompare(a.at||''))}
+const shiftsOf=l=>l?.freq==='dia'?['Día']:((l?.shifts||[]).filter(Boolean).length?l.shifts.filter(Boolean):['Mañana','Tarde','Noche']);
+const who=(id,label)=>id?(S.names[id]||'Integrante del equipo'):(label||'Sin identificar');
+const stageName=(sid,l=L())=>stagesOf(l).find(s=>s.id===sid)?.name||'—';
+const teamNames=()=>{const s=new Set(S.settings.team||[]);Object.values(S.acts).forEach(a=>a.owner&&s.add(a.owner));Object.values(S.launches).forEach(l=>l.owner&&s.add(l.owner));return [...s].sort()};
+async function resolveNames(ids){if(!U)return;const need=[...new Set(ids.filter(i=>i&&!(i in S.names)))];if(!need.length)return;need.forEach(i=>S.names[i]=S.names[i]||'');try{const ps=await U.profiles(need);need.forEach(i=>S.names[i]=ps?.[i]?.name||'');rr()}catch(e){}}
+
+/* ---------- logging ---------- */
+const DEV=(()=>{let d=lsGet('lc-dev');if(!d){d=Math.random().toString(36).slice(2,10);lsSet('lc-dev',d)}return d})();
+const known=new Set();
+function logEv(type,o={},lid=S.cur){if(!lid)return;const ev={at:nowISO(),by:S.me.id||null,byLabel:S.me.id?null:(S.me.local||null),type,stage:o.stage||null,act:o.act||null,actName:o.actName||null,owner:o.owner||null,from:o.from??null,to:o.to??null,note:o.note||null};
+ const base=today().replace(/-/g,'')+'_'+DEV;let n=0,bid;
+ const logs=lid===S.cur?S.logs:{};
+ for(;;n++){bid=base+(n?'_'+n:'');const b=logs[bid];if(!b||Object.keys(b.events||{}).length<450)break}
+ const path=`launches/${lid}/logs/${bid}`,eid=rid();
+ if(known.has(path)||logs[bid])return store.update(path,{events:{[eid]:ev}}).catch(()=>{});
+ known.add(path);return store.set(path,{day:today(),dev:DEV,events:{[eid]:ev}}).catch(()=>{})}
+const aev=(a,type,o={})=>logEv(type,{stage:a.stage,act:a.id,actName:a.name,owner:a.owner,...o});
+
+/* ---------- subscriptions ---------- */
+let subs=[];
+function subRoot(){
+ const t=setTimeout(()=>{if(!S.ready){S.slow=true;rr()}},10000);
+ store.watch('launches',(docs,m)=>{S.launches=Object.fromEntries(docs.map(d=>[d.id,d]));if(!m?.fromCache){clearTimeout(t);if(!S.ready){S.ready=true;afterReady()}}rr();if(S.cur&&!S.launches[S.cur]&&S.ready){pickDefault()}});
+ store.watch('config',docs=>{const s=docs.find(d=>d.id==='settings');if(s)S.settings={tz:s.tz||'America/Mexico_City',team:s.team||[]};rr()});
+}
+async function afterReady(){
+ if(S.mode==='local'&&!Object.keys(S.launches).length&&!lsGet('lc-seeded')){lsSet('lc-seeded','1');await createLaunch({name:'Tatiana — Lanzamiento de prueba',expert:'Tatiana',product:'Producto de prueba',owner:'',dates:{},freq:'turno',shifts:['Mañana','Tarde','Noche'],links:[]},null,true)}
+ const want=S.boot?.cur||lsGet('lc-cur');if(want&&S.launches[want])select(want);else pickDefault()}
+function pickDefault(){const act=Object.values(S.launches).filter(l=>l.status!=='archived').sort((a,b)=>(b.createdAt||'').localeCompare(a.createdAt||''));if(act[0])select(act[0].id);else{S.cur=null;if(S.view!=='lanzamientos')S.view='lanzamientos';rr()}}
+function select(id){if(S.cur===id&&subs.length)return;subs.forEach(u=>{try{u()}catch(e){}});subs=[];S.cur=id;lsSet('lc-cur',id);S.acts={};S.incs={};S.decs={};S.revs={};S.logs={};S.loaded={};S.revSel={};
+ const mk=(c,k)=>store.watch(`launches/${id}/${c}`,(docs,m)=>{if(S.cur!==id)return;S[k]=Object.fromEntries(docs.map(d=>[d.id,d]));if(!m?.fromCache)S.loaded[k]=true;
+  if(k==='logs'){const ids=[];docs.forEach(b=>Object.values(b.events||{}).forEach(e=>e.by&&ids.push(e.by)));resolveNames(ids)}
+  if(k==='revs'){const ids=[];docs.forEach(r=>{r.by&&ids.push(r.by);Object.values(r.results||{}).forEach(x=>x.by&&ids.push(x.by))});resolveNames(ids)}
+  if(k==='acts'&&S.loaded.acts&&!m?.hasPendingWrites)syncProg(id);
+  rr()});
+ subs=[mk('acts','acts'),mk('incs','incs'),mk('decs','decs'),mk('revs','revs'),mk('logs','logs')];rr()}
+
+/* ---------- create / duplicate launch ---------- */
+function tplActs(){const out=[];TPL.stages.forEach(s=>s.acts.forEach((n,i)=>{const c=n.startsWith('!');out.push({stage:s.id,name:c?n.slice(1):n,critical:c,rec:!!s.rec,order:(i+1)*10,priority:c?'alta':'media'})}));return out}
+async function createLaunch(f,fromId,silent){
+ const id='l'+rid(),now=nowISO();
+ let stages=TPL.stages.map(s=>({id:s.id,name:s.name,obj:s.obj,rec:!!s.rec})),base=tplActs();
+ if(fromId){const src=S.launches[fromId];stages=clone(src.stages||stages);const sa=fromId===S.cur?Object.values(S.acts):await store.all(`launches/${fromId}/acts`);base=sa.map(a=>({stage:a.stage,name:a.name,desc:a.desc||'',critical:!!a.critical,rec:!!a.rec,order:a.order||0,priority:a.priority||'media',owner:a.owner||''}))}
+ const doc={name:f.name,expert:f.expert||'',product:f.product||'',owner:f.owner||'',dates:f.dates||{},freq:f.freq||'turno',shifts:f.shifts||['Mañana','Tarde','Noche'],links:f.links||[],stages,status:'active',createdAt:now,createdBy:S.me.id||null,from:fromId||null};
+ await store.set('launches/'+id,doc);
+ let done=0;if(!silent)progressModal(0,base.length);
+ const queue=[...base];const work=async()=>{while(queue.length){const a=queue.shift();const aid='a'+rid();await store.set(`launches/${id}/acts/${aid}`,{name:a.name,stage:a.stage,desc:a.desc||'',owner:a.owner||'',due:'',status:'pending',priority:a.priority||'media',critical:!!a.critical,rec:!!a.rec,order:a.order,createdAt:now,startedAt:null,completedAt:null,blockedAt:null,blockedMs:0,blockReason:'',evidence:'',comments:{}});done++;if(!silent)progressModal(done,base.length)}};
+ try{await Promise.all([work(),work(),work()])}catch(e){closeModal();toast('La creación se interrumpió: '+done+' de '+base.length+' actividades guardadas.');return id}
+ await logEv('launch_created',{note:fromId?'Estructura duplicada de «'+(S.launches[fromId]?.name||'')+'»':'Desde plantilla'},id);
+ if(!silent){closeModal();toast('Lanzamiento creado con '+base.length+' actividades')}
+ select(id);return id}
+
+/* ---------- activity mutations ---------- */
+const apath=a=>`launches/${S.cur}/acts/${a.id}`;
+function setStatus(a,ns,reason){
+ const os=a.status;if(os===ns)return;const now=nowISO(),p={status:ns};
+ if(os==='blocked'){p.blockedMs=(a.blockedMs||0)+(a.blockedAt?Date.now()-Date.parse(a.blockedAt):0);p.blockedAt=null;aev(a,'act_unblocked',{note:a.blockReason||null})}
+ if(ns==='progress'){if(!a.startedAt)p.startedAt=now;aev(a,'act_started',{from:ST[os],to:ST[ns]})}
+ else if(ns==='done'){p.completedAt=now;aev(a,'act_completed',{from:ST[os],to:ST[ns]})}
+ else if(ns==='blocked'){p.blockedAt=now;p.blockReason=reason||a.blockReason||'';p.wasBlocked=true;p.blockCount=(a.blockCount||0)+1;aev(a,'act_blocked',{from:ST[os],to:ST[ns],note:p.blockReason||null})}
+ else if(ns==='na')aev(a,'act_na',{from:ST[os],to:ST[ns]});
+ else if(os==='done')aev(a,'act_reopened',{from:ST[os],to:ST[ns]});
+ else if(os!=='blocked')aev(a,'act_status',{from:ST[os],to:ST[ns]});
+ if(os==='done'&&ns!=='done')p.completedAt=null;
+ Object.assign(S.acts[a.id]||{},p);rr();
+ return store.update(apath(a),p)}
+function editAct(a,field,val){
+ const old=a[field]??'';if(String(old)===String(val??''))return;const p={[field]:val};
+ if(field==='owner')aev(a,'owner_changed',{from:old||'Sin asignar',to:val||'Sin asignar',owner:val});
+ else if(field==='due')aev(a,'due_changed',{from:old?fdue(old):'Sin fecha',to:val?fdue(val):'Sin fecha'});
+ else if(field==='stage')aev(a,'act_edited',{note:'Movida a «'+stageName(val)+'»',stage:val});
+ else if(field!=='blockReason'&&field!=='order')aev(a,'act_edited',{note:{name:'Nombre',desc:'Descripción',priority:'Prioridad',critical:'Crítica',rec:'Recurrente',evidence:'Evidencia'}[field]||field,from:typeof old==='boolean'?(old?'Sí':'No'):String(old).slice(0,80)||null,to:typeof val==='boolean'?(val?'Sí':'No'):String(val).slice(0,80)||null});
+ Object.assign(S.acts[a.id]||{},p);rr();
+ return store.update(apath(a),p)}
+
+/* ---------- render ---------- */
+let rq=0;
+function rr(){if(rq)return;rq=requestAnimationFrame(()=>{rq=0;render()})}
+function render(){
+ renderShell();
+ const v=$('#view');let h='';
+ if(S.mode==='loading'||!S.ready)h=`<p class="mut">${S.slow?'Los datos aún no responden. Si sigue así, revisa tu conexión; la página seguirá intentándolo sola.':'Cargando Launch Control…'}</p>`;
+ else if(S.view==='lanzamientos'||!L())h=vLaunches();
+ else if(S.view==='general')h=vGeneral();
+ else if(S.view==='actividades')h=vActs();
+ else h=vHist();
+ const fo=document.activeElement;const keep=fo&&v.contains(fo)&&/INPUT|TEXTAREA|SELECT/.test(fo.tagName)?fo.id:null;
+ if(keep)return;
+ v.innerHTML=h;
+ if(S.drawer){const f=document.activeElement;if(!(f&&$('#drawer').contains(f)&&/INPUT|TEXTAREA|SELECT/.test(f.tagName)))drawDrawer()}
+}
+function renderShell(){
+ const navH=VIEWS.map(([k,n])=>`<button class="${S.view===k?'on':''}" data-a="view" data-v="${k}">${esc(n)}</button>`).join('');
+ $('#nav').innerHTML=navH;$('#mnav').innerHTML=navH;
+ const act=Object.entries(S.launches).filter(([,l])=>l.status!=='archived').sort((a,b)=>(b[1].createdAt||'').localeCompare(a[1].createdAt||''));
+ $('#ll').innerHTML=act.map(([id,l])=>`<button class="${id===S.cur?'on':''}" data-a="pick" data-id="${esc(id)}"><span>${esc(l.name)}</span></button>`).join('')+`<button data-a="newlaunch"><span class="mut">＋ Nuevo lanzamiento</span></button>`;
+ const all=Object.entries(S.launches).sort((a,b)=>(b[1].createdAt||'').localeCompare(a[1].createdAt||''));
+ $('#msel').innerHTML=(all.length?'':'<option>Sin lanzamientos</option>')+all.map(([id,l])=>`<option value="${esc(id)}" ${id===S.cur?'selected':''}>${esc(l.name)}${l.status==='archived'?' (archivado)':''}</option>`).join('');
+ const m={loading:['','Conectando con el almacenamiento…'],cloud:['ok','Datos compartidos del equipo (en la nube)'+(S.me.local?' · '+S.me.local:'')],local:['warn','Modo local: datos solo en este navegador. No compartidos.']}[S.mode];
+ $('#mode').innerHTML=`<span class="dot ${m[0]}"></span><span>${m[1]}${S.ro?' · solo lectura':''}</span>`;
+}
+const pill=a=>{if(a.status==='pending'&&isOver(a))return '<span class="pill over">Vencida</span>';if(a.status==='pending'||a.status==='done')return '';return `<span class="pill ${a.status}">${ST[a.status]}</span>`+(isOver(a)?' <span class="pill over">Vencida</span>':'')};
+
+function vLaunches(){
+ const all=Object.entries(S.launches).sort((a,b)=>(b[1].createdAt||'').localeCompare(a[1].createdAt||''));
+ const act=all.filter(([,l])=>l.status!=='archived'),arch=all.filter(([,l])=>l.status==='archived');
+ const row=([id,l])=>{const p=id===S.cur&&S.loaded.acts?prog(Object.values(S.acts)):(l.prog||S.lprog[id]);const d=l.dates||{};
+  return `<div class="lrow" data-a="openl" data-id="${esc(id)}"><div><h3>${esc(l.name)}</h3><div class="meta sm">${esc([l.expert,l.product].filter(Boolean).join(' · ')||'Sin experto ni producto')}${l.owner?` · <span>Resp.: ${esc(l.owner)}</span>`:''}</div><div class="mut xs">Inicio ${fd(d.start)} · Carrito ${fd(d.cartOpen)} → ${fd(d.cartClose)}${l.status==='archived'?' · Archivado '+fdt(l.archivedAt):''}</div></div>
+  <div>${p?`<div class="row sm"><b>${p.p}%</b><span class="mut">${p.d}/${p.t}</span></div><div class="bar thin"><i style="width:${p.p}%"></i></div>`:'<span class="mut xs">—</span>'}</div></div>`};
+ loadProg(act.map(x=>x[0]));
+ return `<div class="head"><div class="sp"><h1>Lanzamientos</h1><div class="mut">Cada lanzamiento guarda sus propias etapas, actividades, incidencias e historial.</div></div><button class="btn pri" data-a="newlaunch">＋ Nuevo lanzamiento</button></div>
+ ${S.mode==='local'?localWarn():''}
+ <div class="panel"><h2>Activos <span class="mut sm">${act.length}</span></h2>${act.length?act.map(row).join(''):'<p class="empty">No hay lanzamientos activos. Crea uno desde la plantilla.</p>'}</div>
+ <div class="panel"><h2>Históricos (archivados) <span class="mut sm">${arch.length}</span></h2>${arch.length?arch.map(row).join(''):'<p class="empty">Aún no hay lanzamientos archivados.</p>'}</div>`}
+let lpT={},spT=null;
+/* guarda un resumen de progreso en el documento del lanzamiento, para que la lista no lea todas las actividades */
+function syncProg(id){clearTimeout(spT);spT=setTimeout(()=>{if(S.cur!==id||S.ro)return;const l=S.launches[id];if(!l)return;const p=prog(Object.values(S.acts));if(!l.prog||l.prog.d!==p.d||l.prog.t!==p.t)store.update('launches/'+id,{prog:{d:p.d,t:p.t,p:p.p}}).catch(()=>{})},1500)}
+async function loadProg(ids){for(const id of ids){if(id===S.cur||S.launches[id]?.prog||lpT[id]&&Date.now()-lpT[id]<600000)continue;lpT[id]=Date.now();store.all(`launches/${id}/acts`).then(xs=>{S.lprog[id]=prog(xs);rr()}).catch(()=>{})}}
+const localWarn=()=>`<div class="warnbox"><b>Modo local.</b> ${CFG_OK?'No se pudo cargar Firebase (revisa tu conexión o bloqueadores)':'Falta configurar Firebase en <code>config.js</code>'}, así que los datos se guardan solo en este navegador y nadie más los ve. No la uses como fuente oficial; exporta un respaldo JSON si capturas algo aquí.</div>`;
+
+function vGeneral(){
+ const l=L(),all=Object.values(S.acts),p=prog(all),c=counts(all),d=l.dates||{},cur=currentStages(l);
+ const s5=actsOf('s5').filter(a=>a.critical&&a.status!=='na'&&a.status!=='done');
+ const showCart=stagesOf(l).some(s=>s.id==='s5')&&(cur.some(x=>['s4','s5','s6'].includes(x))||(d.cartOpen&&daysBetween(today(),d.cartOpen)<=5&&d.cartOpen>=today())||actsOf('s5').some(a=>a.status!=='pending'));
+ const upcoming=all.filter(a=>a.due&&!['done','na'].includes(a.status)).sort((a,b)=>a.due.localeCompare(b.due)).slice(0,7);
+ const openInc=Object.values(S.incs).filter(i=>i.status!=='resolved').sort((a,b)=>(b.detectedAt||'').localeCompare(a.detectedAt||''));
+ const evs=events().slice(0,8);
+ const links=(l.links||[]).filter(x=>x.url||x.name);
+ return `<div class="head"><div class="sp"><h1>${esc(l.name)}</h1>
+  <div class="meta"><span><b>${esc(l.expert||'—')}</b> · ${esc(l.product||'—')}</span><span>Responsable: <b>${esc(l.owner||'Sin asignar')}</b></span>${l.status==='archived'?'<span class="pill">Archivado</span>':''}</div>
+  <div class="meta sm" style="margin-top:6px"><span>Inicio ${fd(d.start)}</span><span>Clase 1 ${fd(d.c1)}</span><span>Clase 2 ${fd(d.c2)}</span><span>Clase 3 ${fd(d.c3)}</span><span>Carrito ${fd(d.cartOpen)} → ${fd(d.cartClose)}</span></div></div>
+  <button class="btn" data-a="editlaunch">Editar</button></div>
+ ${S.mode==='local'?localWarn():''}
+ ${loadingNote()}
+ <div class="hero"><div><div class="mut sm">Preparación general</div><div class="row" style="gap:14px;align-items:baseline"><span class="big">${p.p}%</span><span class="mut">${p.d} de ${p.t} actividades aplicables completadas</span></div><div class="bar" style="margin:12px 0 10px"><i style="width:${p.p}%"></i></div>
+  <div class="row sm"><span class="mut">Etapa actual:</span>${cur.map(s=>`<span class="chip">${esc(stageName(s))}</span>`).join('')||'<span class="mut">—</span>'}</div></div>
+  <div class="counts">${[['pending','Pendientes'],['progress','En progreso'],['blocked','Bloqueadas'],['over','Vencidas'],['done','Completadas']].map(([k,n])=>`<div class="cnt ${k}"><b>${c[k]}</b><span>${n}</span></div>`).join('')}</div></div>
+ ${showCart&&s5.length?`<div class="warnbox"><b>Preparación incompleta para abrir carrito.</b> Faltan ${s5.length} elementos críticos: ${s5.slice(0,6).map(a=>esc(a.name.replace(/\.$/,''))).join(' · ')}${s5.length>6?' …':''}. <span class="mut">No se bloquea la operación: la decisión es del responsable del lanzamiento.</span></div>`:''}
+ <div class="cols"><div><h2>Etapas</h2>${stagesOf(l).map((s,i)=>stageCard(s,i,cur,true)).join('')}</div>
+ <div>
+  <div class="panel"><h2>Próximos entregables</h2>${upcoming.length?`<div class="list">${upcoming.map(a=>`<div class="li click" data-a="act" data-id="${esc(a.id)}"><span class="sm">${esc(a.name)}</span><span class="am"><span class="${isOver(a)?'pill over':''}">${fdue(a.due)}</span><span>${esc(a.owner||'Sin responsable')}</span><span>${esc(stageName(a.stage))}</span></span></div>`).join('')}</div>`:'<p class="empty">No hay actividades pendientes con fecha límite.</p>'}</div>
+  <div class="panel"><h2>Incidencias abiertas <span class="mut sm">${openInc.length}</span><span class="sp"></span><button class="btn sm" data-a="newinc">＋ Registrar</button></h2>${openInc.length?`<div class="list">${openInc.slice(0,6).map(i=>`<div class="li click" data-a="inc" data-id="${esc(i.id)}"><span class="sm">${esc(i.title)}</span><span class="am"><span class="pill ${i.status}">${IST[i.status]}</span><span>${esc(i.category||'')}</span><span>${esc(i.owner||'Sin responsable')}</span></span></div>`).join('')}</div>`:'<p class="empty">Sin incidencias abiertas.</p>'}</div>
+  <div class="panel"><h2>Últimas actualizaciones</h2>${evs.length?`<div class="list">${evs.map(evRow).join('')}</div>`:'<p class="empty">Aún no hay movimientos registrados.</p>'}</div>
+  <div class="panel"><h2>Herramientas oficiales</h2>${links.length?`<div class="links">${links.map(x=>safeUrl(x.url)?`<a href="${esc(safeUrl(x.url))}" target="_blank" rel="noopener">${esc(x.name||x.url)}</a>`:`<span class="mut sm">${esc(x.name)}</span>`).join('')}</div>`:'<p class="empty">Agrega enlaces al Excel, Forms o dashboard oficiales desde «Editar».</p>'}</div>
+ </div></div>`}
+const loadingNote=()=>S.loaded.acts?'':'<p class="mut sm">Cargando actividades…</p>';
+const evRow=e=>`<div class="li"><span class="sm"><b>${esc(EV[e.type]||e.type)}</b>${e.actName?' · '+esc(e.actName):''}</span><span class="am"><span>${fdt(e.at)}</span><span>${esc(who(e.by,e.byLabel))}</span>${e.from!=null||e.to!=null?`<span>${esc(e.from??'—')} → ${esc(e.to??'—')}</span>`:''}${e.note?`<span>${esc(e.note)}</span>`:''}</span></div>`;
+
+function stageCard(s,i,cur,compact){
+ const xs=actsOf(s.id),p=prog(xs),rec=recActs(s.id),isOpen=S.open[s.id]??(!compact&&false);
+ const isCur=cur.includes(s.id),c=counts(xs);
+ const lr=rec.length?revsOf(s.id)[0]:null,rs=lr?revStat(lr):null;
+ const filt=a=>(!S.af.owner||(a.owner||'')===S.af.owner)&&(!S.af.status||(S.af.status==='over'?isOver(a):a.status===S.af.status));
+ const shown=compact?xs:xs.filter(filt);
+ return `<div class="stage ${isOpen?'open':''}"><div class="shead" data-a="toggle" data-id="${esc(s.id)}">
+  <span class="snum ${p.complete&&!rec.length?'done':isCur?'cur':''}">${p.complete&&!rec.length?'✓':i+1}</span>
+  <div class="sinfo"><div class="row"><h3>${esc(s.name)}</h3>${isCur?'<span class="pill progress">Actual</span>':''}${c.blocked?`<span class="pill blocked">${c.blocked} bloqueada${c.blocked>1?'s':''}</span>`:''}${c.over?`<span class="pill over">${c.over} vencida${c.over>1?'s':''}</span>`:''}</div>
+  ${rec.length&&!p.t?`<div class="row xs mut"><span>Controles recurrentes · ${lr?`última revisión ${fd(lr.date)} ${esc(lr.shift)}: ${rs.ok} correctos, ${rs.inc} con incidencia, ${rs.nr} sin revisar`:'sin revisiones todavía'}</span></div><div class="bar thin b"><i style="width:${rs&&rs.t?Math.round((rs.ok+rs.inc)*100/rs.t):0}%"></i></div>`
+  :`<div class="row xs mut"><span>${p.d}/${p.t} completadas</span><span>${p.p}%</span>${rec.length?`<span>· ${rec.length} controles recurrentes</span>`:''}</div><div class="bar thin"><i style="width:${p.p}%"></i></div>`}</div>
+  <span class="chev">›</span></div>
+  ${isOpen?`<div class="sbody"><div class="sobj">${esc(s.obj||'')}</div>
+  ${rec.length&&!compact?recPanel(s):''}${rec.length&&compact?`<div class="addrow"><button class="btn sm" data-a="gorec" data-id="${esc(s.id)}">Abrir controles recurrentes</button></div>`:''}
+  ${shown.map(actRow).join('')||'<p class="empty" style="padding:8px">Sin actividades que coincidan.</p>'}
+  ${compact?'':`<div class="addrow"><button class="btn ghost sm" data-a="newact" data-id="${esc(s.id)}">＋ Añadir actividad</button></div>`}</div>`:''}</div>`}
+function actRow(a){return `<div class="act ${a.status}"><input type="checkbox" id="ck-${esc(a.id)}" data-a="check" data-id="${esc(a.id)}" ${a.status==='done'?'checked':''} ${a.status==='na'?'disabled':''} aria-label="Completar ${esc(a.name)}">
+ <div class="nm" data-a="act" data-id="${esc(a.id)}"><span>${esc(a.name)}</span><span class="am">${a.critical?'<span class="pill crit">Crítica</span>':''}${a.rec?'<span class="pill">Recurrente</span>':''}${pill(a)}${a.owner?`<span>${esc(a.owner)}</span>`:''}${a.due?`<span>${fdue(a.due)}</span>`:''}${a.status==='blocked'&&a.blockReason?`<span>Motivo: ${esc(a.blockReason)}</span>`:''}${Object.keys(a.comments||{}).length?`<span>💬 ${Object.keys(a.comments).length}</span>`:''}${safeUrl(a.evidence)?'<span>🔗 evidencia</span>':''}</span></div></div>`}
+
+function recPanel(s){
+ const l=L(),sh=shiftsOf(l),sel=S.revSel[s.id]||{date:today(),shift:sh[0]};
+ const rid_=revId(s.id,sel.date,sel.shift),r=S.revs[rid_],rec=recActs(s.id),hist=revsOf(s.id);
+ return `<div class="rec"><div class="row"><b class="sm">Revisión del periodo</b><span class="mut xs">Frecuencia: ${l.freq==='dia'?'diaria':'por turno ('+esc(sh.join(', '))+')'}</span></div>
+ <div class="row" style="margin-top:8px"><input type="date" id="rd-${esc(s.id)}" value="${esc(sel.date)}" style="width:auto" data-a="revdate" data-id="${esc(s.id)}">
+ <select id="rs-${esc(s.id)}" style="width:auto" data-a="revshift" data-id="${esc(s.id)}">${sh.map(x=>`<option ${x===sel.shift?'selected':''}>${esc(x)}</option>`).join('')}</select>
+ ${r?`<span class="mut xs">Creada ${fdt(r.createdAt)} por ${esc(who(r.by,r.byLabel))}</span>`:`<button class="btn sm pri" data-a="mkrev" data-id="${esc(s.id)}">Generar revisión</button>`}</div>
+ ${r?`<label class="f" style="margin-top:10px">Responsable de la revisión<input id="rv-${esc(rid_)}" list="team" value="${esc(r.reviewer||'')}" data-a="reviewer" data-id="${esc(rid_)}" placeholder="Nombre"></label>
+ <div style="margin-top:6px">${rec.map(a=>{const x=r.results?.[a.id]||{};return `<div class="ctl"><span class="sm">${esc(a.name)}${x.at?`<br><span class="mut xs">${RR[x.r]||''} · ${fdt(x.at)} · ${esc(who(x.by,x.byLabel))}</span>`:''}</span>
+ <span class="seg">${['ok','inc','nr'].map(k=>`<button class="${x.r===k?'on '+k:''}" data-a="mark" data-r="${k}" data-rev="${esc(rid_)}" data-id="${esc(a.id)}">${{ok:'✓ Correcto',inc:'! Incidencia',nr:'No revisado'}[k]}</button>`).join('')}</span>
+ <input id="rc-${esc(rid_)}-${esc(a.id)}" placeholder="Comentario (opcional)" value="${esc(x.c||'')}" data-a="rcom" data-rev="${esc(rid_)}" data-id="${esc(a.id)}"></div>`}).join('')}</div>`:'<p class="mut xs" style="margin:8px 0 0">Genera la revisión del periodo para marcar cada control. Las revisiones anteriores no se sobrescriben.</p>'}
+ ${hist.length?`<details style="margin-top:10px"><summary class="sm">Revisiones anteriores (${hist.length})</summary><div class="list">${hist.map(h=>{const st=revStat(h);return `<div class="li click" data-a="pickrev" data-id="${esc(s.id)}" data-d="${esc(h.date)}" data-s="${esc(h.shift)}"><span class="sm">${fd(h.date)} · ${esc(h.shift)}${h.reviewer?' · '+esc(h.reviewer):''}</span><span class="am"><span>${st.ok} correctos</span><span>${st.inc} con incidencia</span><span>${st.nr} sin revisar</span></span></div>`}).join('')}</div></details>`:''}
+ </div>`}
+const revId=(sid,d,sh)=>`${sid}_${d}_${String(sh).normalize('NFD').replace(/[^\w]/g,'').toLowerCase()||'x'}`;
+
+function vActs(){
+ const l=L(),cur=currentStages(l),own=teamNames();
+ return `<div class="head"><div class="sp"><h1>Actividades y checklists</h1><div class="mut">${esc(l.name)} · Marca el checkbox para completar; abre una actividad para ver detalles.</div></div></div>
+ ${S.mode==='local'?localWarn():''}${loadingNote()}
+ <div class="filters"><select id="f-owner" data-a="af" data-k="owner"><option value="">Todos los responsables</option>${own.map(o=>`<option ${S.af.owner===o?'selected':''}>${esc(o)}</option>`).join('')}</select>
+ <select id="f-status" data-a="af" data-k="status"><option value="">Todos los estados</option>${Object.entries(ST).map(([k,n])=>`<option value="${k}" ${S.af.status===k?'selected':''}>${n}</option>`).join('')}<option value="over" ${S.af.status==='over'?'selected':''}>Vencidas</option></select>
+ <span class="sp"></span><button class="btn sm" data-a="expand">Expandir todo</button><button class="btn sm" data-a="collapse">Contraer</button></div>
+ ${stagesOf(l).map((s,i)=>stageCard(s,i,cur,false)).join('')}`}
+
+function vHist(){
+ const tabs=[['historial','Historial'],['incidencias','Incidencias'],['decisiones','Decisiones comerciales'],['analisis','Análisis operativo']];
+ let b='';if(S.sub==='historial')b=hHist();else if(S.sub==='incidencias')b=hInc();else if(S.sub==='decisiones')b=hDec();else b=hAna();
+ return `<div class="head"><div class="sp"><h1>Historial e incidencias</h1><div class="mut">${esc(L().name)}</div></div></div>${S.mode==='local'?localWarn():''}
+ <div class="tabs">${tabs.map(([k,n])=>`<button class="${S.sub===k?'on':''}" data-a="sub" data-v="${k}">${n}</button>`).join('')}</div>${b}`}
+function hHist(){
+ const ev=events(),f=S.hf,people=[...new Set(ev.flatMap(e=>[who(e.by,e.byLabel),e.owner]).filter(Boolean))].sort();
+ const xs=ev.filter(e=>(!f.stage||e.stage===f.stage)&&(!f.type||e.type===f.type)&&(!f.person||who(e.by,e.byLabel)===f.person||e.owner===f.person));
+ return `<div class="filters"><select id="h-stage" data-a="hf" data-k="stage"><option value="">Todas las etapas</option>${stagesOf(L()).map(s=>`<option value="${esc(s.id)}" ${f.stage===s.id?'selected':''}>${esc(s.name)}</option>`).join('')}</select>
+ <select id="h-person" data-a="hf" data-k="person"><option value="">Todas las personas</option>${people.map(p=>`<option ${f.person===p?'selected':''}>${esc(p)}</option>`).join('')}</select>
+ <select id="h-type" data-a="hf" data-k="type"><option value="">Todos los eventos</option>${Object.entries(EV).map(([k,n])=>`<option value="${k}" ${f.type===k?'selected':''}>${n}</option>`).join('')}</select></div>
+ <p class="mut sm">${xs.length} eventos · más recientes primero · hora de ${esc(tz())}</p>
+ ${xs.length?`<div class="scroll"><table class="stack"><thead><tr><th>Fecha y hora</th><th>Evento</th><th>Actividad</th><th>Etapa</th><th>Cambio</th><th>Usuario</th></tr></thead><tbody>${xs.slice(0,S.histN).map(e=>`<tr><td>${fdt(e.at)}</td><td>${esc(EV[e.type]||e.type)}</td><td>${esc(e.actName||'')}</td><td>${esc(e.stage?stageName(e.stage):'')}</td><td>${e.from!=null||e.to!=null?esc((e.from??'—')+' → '+(e.to??'—')):''}${e.note?(e.from!=null||e.to!=null?'<br>':'')+`<span class="mut">${esc(e.note)}</span>`:''}</td><td>${esc(who(e.by,e.byLabel))}</td></tr>`).join('')}</tbody></table></div>${xs.length>S.histN?'<button class="btn sm" data-a="more">Mostrar más</button>':''}`:'<p class="empty">No hay eventos con estos filtros.</p>'}`}
+function hInc(){
+ const xs=Object.values(S.incs).sort((a,b)=>(a.status==='resolved')-(b.status==='resolved')||(b.detectedAt||'').localeCompare(a.detectedAt||''));
+ return `<div class="row" style="margin-bottom:12px"><span class="mut sm">${xs.filter(i=>i.status!=='resolved').length} abiertas · ${xs.length} en total</span><span class="sp"></span><button class="btn pri" data-a="newinc">＋ Registrar incidencia</button></div>
+ ${xs.length?`<div class="scroll"><table class="stack"><thead><tr><th>Incidencia</th><th>Estado</th><th>Categoría</th><th>Prioridad</th><th>Etapa</th><th>Responsable</th><th>Detectada</th><th>Resuelta</th></tr></thead><tbody>${xs.map(i=>`<tr class="click" data-a="inc" data-id="${esc(i.id)}"><td>${esc(i.title)}${i.next&&i.status!=='resolved'?`<br><span class="mut xs">Próxima acción: ${esc(i.next)}</span>`:''}</td><td><span class="pill ${i.status}">${IST[i.status]}</span></td><td>${esc(i.category)}</td><td>${esc(PRI[i.priority]||'')}</td><td>${esc(stageName(i.stage))}</td><td>${esc(i.owner||'')}</td><td>${fdt(i.detectedAt)}</td><td>${i.resolvedAt?fdt(i.resolvedAt):''}</td></tr>`).join('')}</tbody></table></div>`:'<p class="empty">No hay incidencias registradas.</p>'}`}
+function hDec(){
+ const xs=Object.values(S.decs).sort((a,b)=>(b.at||'').localeCompare(a.at||''));
+ return `<div class="row" style="margin-bottom:12px"><span class="mut sm">Registro de decisiones tomadas por el equipo. La app no decide nada automáticamente.</span><span class="sp"></span><button class="btn pri" data-a="newdec">＋ Registrar decisión</button></div>
+ ${xs.length?`<div class="scroll"><table class="stack"><thead><tr><th>Decisión</th><th>Motivo</th><th>Fecha</th><th>Responsable</th><th>Autoriza</th><th>Resultado</th></tr></thead><tbody>${xs.map(d=>`<tr class="click" data-a="dec" data-id="${esc(d.id)}"><td>${esc(d.decision)}</td><td>${esc(d.reason||'')}</td><td>${fdt(d.at)}</td><td>${esc(d.owner||'')}</td><td>${esc(d.authorizer||'')}</td><td>${esc(d.result||'')}</td></tr>`).join('')}</tbody></table></div>`:'<p class="empty">Aún no hay decisiones registradas.</p>'}`}
+
+function hAna(){
+ const l=L(),w=windows(l),all=Object.values(S.acts),incs=Object.values(S.incs);
+ const rows=stagesOf(l).map(s=>{const xs=actsOf(s.id).filter(a=>a.status!=='na');
+  const starts=xs.map(a=>a.startedAt||a.completedAt).filter(Boolean).sort(),ends=xs.map(a=>a.completedAt).filter(Boolean).sort();
+  const nonrec=xs.filter(a=>!a.rec),allDone=nonrec.length&&nonrec.every(a=>a.status==='done');
+  const obs=starts.length?(allDone&&ends.length?Date.parse(ends[ends.length-1])-Date.parse(starts[0]):Date.now()-Date.parse(starts[0])):null;
+  const ex=xs.filter(a=>a.startedAt&&a.completedAt&&a.status==='done').map(a=>Date.parse(a.completedAt)-Date.parse(a.startedAt));
+  const wt=xs.filter(a=>a.startedAt&&a.createdAt).map(a=>Date.parse(a.startedAt)-Date.parse(a.createdAt));
+  const win=w[s.id],plan=win&&win[0]&&win[1]?daysBetween(win[0],win[1])+1:null;
+  return{s,plan,obs,obsOpen:starts.length&&!allDone,ex,wt,bl:xs.reduce((t,a)=>t+blockedMs(a),0),late:xs.filter(a=>lateDone(a)||isOver(a)).length,inc:incs.filter(i=>i.stage===s.id).length}});
+ const measured=all.filter(a=>a.startedAt&&a.completedAt&&a.status==='done').map(a=>({a,ex:Date.parse(a.completedAt)-Date.parse(a.startedAt),wt:a.createdAt?Date.parse(a.startedAt)-Date.parse(a.createdAt):null})).sort((x,y)=>y.ex-x.ex);
+ const late=all.filter(a=>lateDone(a)||isOver(a));
+ const blk=all.filter(a=>a.wasBlocked||a.status==='blocked').sort((a,b)=>blockedMs(b)-blockedMs(a));
+ const byCat=CATS.map(c=>[c,incs.filter(i=>i.category===c).length]).filter(x=>x[1]),mx=Math.max(1,...byCat.map(x=>x[1]));
+ const res=incs.filter(i=>i.resolvedAt&&i.detectedAt).map(i=>Date.parse(i.resolvedAt)-Date.parse(i.detectedAt));
+ // recurring coverage
+ const recSt=stagesOf(l).filter(s=>recActs(s.id).length),d=l.dates||{},sh=shiftsOf(l);
+ let cov='';
+ if(recSt.length){
+  const per=[];if(d.cartOpen&&d.cartOpen<=today()){const end=[d.cartClose||today(),today()].sort()[0];for(let x=d.cartOpen;x<=end;x=addDays(x,1))sh.forEach(z=>per.push([x,z]))}
+  cov=recSt.map(s=>{const rv=revsOf(s.id),miss=per.filter(([x,z])=>!S.revs[revId(s.id,x,z)]),nr=rv.reduce((t,r)=>t+revStat(r).nr,0),inc=rv.reduce((t,r)=>t+revStat(r).inc,0);
+   return `<tr><td>${esc(s.name)}</td><td>${rv.length}</td><td>${d.cartOpen?(per.length?miss.length+' de '+per.length:'Aún no inicia'):'Sin fecha de carrito'}</td><td>${nr}</td><td>${inc}</td></tr>${miss.length?`<tr><td colspan="5" class="mut xs">Periodos sin revisión: ${miss.slice(0,12).map(([x,z])=>fd(x)+' '+esc(z)).join(' · ')}${miss.length>12?' …':''}</td></tr>`:''}`}).join('')}
+ const na=v=>v==null?'<span class="mut">sin datos</span>':v;
+ return `<div class="note">Todo lo que aparece aquí sale de los datos registrados en la app; donde no hay registro dice «sin datos», nada se estima. Una etapa que tarda más no es por sí sola un cuello de botella: úsalo para decidir qué revisar con el equipo.</div>
+ <div class="panel"><h2>Tiempos por etapa</h2><div class="scroll"><table class="stack"><thead><tr><th>Etapa</th><th>Duración planificada</th><th>Tiempo transcurrido</th><th>Ejecución (mediana)</th><th>Espera antes de iniciar (mediana)</th><th>Bloqueo acumulado</th><th>Vencidas</th><th>Incidencias</th></tr></thead><tbody>
+ ${rows.map(r=>`<tr><td>${esc(r.s.name)}</td><td>${r.plan?r.plan+' d':na(null)}</td><td>${r.obs!=null?dur(r.obs)+(r.obsOpen?' <span class="mut xs">(en curso)</span>':''):na(null)}</td><td>${r.ex.length?dur(median(r.ex))+` <span class="mut xs">n=${r.ex.length}</span>`:na(null)}</td><td>${r.wt.length?dur(median(r.wt))+` <span class="mut xs">n=${r.wt.length}</span>`:na(null)}</td><td>${r.bl?dur(r.bl):'0'}</td><td>${r.late}</td><td>${r.inc}</td></tr>`).join('')}</tbody></table></div>
+ <p class="mut xs">Planificada: según las fechas del lanzamiento. Transcurrido: del primer inicio o finalización registrados a la última finalización (o a hoy si la etapa sigue abierta). Ejecución: de «En progreso» a «Completada», solo si ambas marcas existen. Espera: de la creación de la actividad a su inicio. Bloqueo: tiempo total en estado «Bloqueada».</p></div>
+ <div class="cols"><div>
+ <div class="panel"><h2>Ejecución de actividades medidas <span class="mut sm">${measured.length}</span></h2>${measured.length?`<div class="list">${measured.slice(0,10).map(m=>`<div class="li click" data-a="act" data-id="${esc(m.a.id)}"><span class="sm">${esc(m.a.name)}</span><span class="am"><span>Ejecución ${dur(m.ex)}</span><span>Espera ${dur(m.wt)}</span><span>${esc(stageName(m.a.stage))}</span></span></div>`).join('')}</div>`:'<p class="empty">Sin datos: ninguna actividad tiene inicio y finalización registrados. Para medir ejecución, pasa la actividad a «En progreso» antes de completarla.</p>'}</div>
+ <div class="panel"><h2>Superaron su fecha límite <span class="mut sm">${late.length}</span></h2>${late.length?`<div class="list">${late.map(a=>`<div class="li click" data-a="act" data-id="${esc(a.id)}"><span class="sm">${esc(a.name)}</span><span class="am"><span>Límite ${fdue(a.due)}</span><span>${a.status==='done'?'Completada '+fdt(a.completedAt):'Sigue abierta'}</span><span>${esc(a.owner||'Sin responsable')}</span></span></div>`).join('')}</div>`:'<p class="empty">Ninguna actividad ha superado su fecha límite.</p>'}</div>
+ <div class="panel"><h2>Estuvieron bloqueadas <span class="mut sm">${blk.length}</span></h2>${blk.length?`<div class="list">${blk.map(a=>`<div class="li click" data-a="act" data-id="${esc(a.id)}"><span class="sm">${esc(a.name)}</span><span class="am"><span>Bloqueo acumulado ${dur(blockedMs(a))}</span><span>${(a.blockCount||1)===1?'1 vez':a.blockCount+' veces'}</span>${a.blockReason?`<span>Motivo: ${esc(a.blockReason)}</span>`:''}${a.status==='blocked'?'<span class="pill blocked">Sigue bloqueada</span>':''}</span></div>`).join('')}</div>`:'<p class="empty">Ninguna actividad ha estado bloqueada.</p>'}</div>
+ </div><div>
+ <div class="panel"><h2>Incidencias por categoría</h2>${byCat.length?byCat.map(([c,n])=>`<div class="brow"><span>${esc(c)}</span><div class="bar"><i style="width:${n*100/mx}%"></i></div><b>${n}</b></div>`).join(''):'<p class="empty">Sin incidencias.</p>'}</div>
+ <div class="panel"><h2>Incidencias por etapa</h2>${incs.length?rows.filter(r=>r.inc).map(r=>`<div class="brow"><span>${esc(r.s.name)}</span><div class="bar"><i style="width:${r.inc*100/Math.max(...rows.map(x=>x.inc))}%"></i></div><b>${r.inc}</b></div>`).join('')+(incs.some(i=>!i.stage)?`<p class="mut xs">${incs.filter(i=>!i.stage).length} sin etapa asignada</p>`:''):'<p class="empty">Sin incidencias.</p>'}</div>
+ <div class="panel"><h2>Resolución de incidencias</h2>${res.length?`<div class="kv"><span>Resueltas</span><span>${res.length} de ${incs.length}</span><span>Mediana</span><span>${dur(median(res))}</span><span>Más larga</span><span>${dur(Math.max(...res))}</span><span>Más corta</span><span>${dur(Math.min(...res))}</span></div>`:'<p class="empty">Sin datos: no hay incidencias resueltas con fecha de detección y resolución.</p>'}</div>
+ </div></div>
+ ${recSt.length?`<div class="panel"><h2>Controles recurrentes</h2><div class="scroll"><table><thead><tr><th>Etapa</th><th>Revisiones</th><th>Periodos sin revisión</th><th>Controles sin revisar</th><th>Con incidencia</th></tr></thead><tbody>${cov}</tbody></table></div><p class="mut xs">Periodos esperados: cada ${l.freq==='dia'?'día':'turno ('+esc(sh.join(', '))+')'} desde la apertura de carrito hasta el cierre o hoy.</p></div>`:''}
+ <div class="panel"><h2>Comparación entre lanzamientos</h2>${S.cmp?cmpTable():`<p class="mut sm">Lee las actividades e incidencias de todos los lanzamientos para comparar. Contextos distintos (experto, producto, tamaño) limitan la comparación.</p><button class="btn" data-a="cmp">Cargar comparación</button>`}</div>`}
+function cmpTable(){if(S.cmp==='loading')return '<p class="mut">Cargando…</p>';const xs=S.cmp;if(xs.length<2)return '<p class="empty">Se necesitan al menos dos lanzamientos con datos para comparar.</p>';
+ return `<div class="scroll"><table class="stack"><thead><tr><th>Lanzamiento</th><th>Preparación</th><th>Vencidas</th><th>Bloqueo acumulado</th><th>Ejecución mediana</th><th>Incidencias</th><th>Abiertas</th><th>Resolución mediana</th></tr></thead><tbody>${xs.map(x=>`<tr><td>${esc(x.name)}${x.arch?' <span class="mut xs">(archivado)</span>':''}</td><td>${x.p.p}% <span class="mut xs">${x.p.d}/${x.p.t}</span></td><td>${x.late}</td><td>${dur(x.bl)}</td><td>${x.ex==null?'<span class="mut">sin datos</span>':dur(x.ex)}</td><td>${x.inc}</td><td>${x.open}</td><td>${x.res==null?'<span class="mut">sin datos</span>':dur(x.res)}</td></tr>`).join('')}</tbody></table></div><button class="btn sm" data-a="cmp">Actualizar</button>`}
+async function loadCmp(){S.cmp='loading';rr();const out=[];for(const [id,l] of Object.entries(S.launches)){try{const [a,i]=await Promise.all([store.all(`launches/${id}/acts`),store.all(`launches/${id}/incs`)]);const ex=a.filter(x=>x.startedAt&&x.completedAt&&x.status==='done').map(x=>Date.parse(x.completedAt)-Date.parse(x.startedAt));const rs=i.filter(x=>x.resolvedAt&&x.detectedAt).map(x=>Date.parse(x.resolvedAt)-Date.parse(x.detectedAt));
+ out.push({name:l.name,arch:l.status==='archived',p:prog(a),late:a.filter(x=>x.status!=='na'&&(lateDone(x)||isOver(x))).length,bl:a.reduce((t,x)=>t+blockedMs(x),0),ex:median(ex),inc:i.length,open:i.filter(x=>x.status!=='resolved').length,res:median(rs)})}catch(e){}}S.cmp=out;rr()}
+
+/* ---------- drawer ---------- */
+function openDrawer(kind,id,extra){S.drawer={kind,id,extra};drawDrawer();$('#drawer').classList.add('on');$('#scrim').classList.add('on');setTimeout(()=>$('#dbody').querySelector('input,textarea,select')?.focus({preventScroll:true}),50)}
+function closeDrawer(){S.drawer=null;$('#drawer').classList.remove('on');$('#scrim').classList.remove('on')}
+const teamList=()=>`<datalist id="team">${teamNames().map(n=>`<option value="${esc(n)}">`).join('')}</datalist>`;
+function drawDrawer(){const d=S.drawer;if(!d)return;let t='',h='';
+ if(d.kind==='act'){const a=S.acts[d.id];if(!a){closeDrawer();return}t='Actividad';h=dAct(a)}
+ else if(d.kind==='newact'){t='Nueva actividad';h=dNewAct(d.id)}
+ else if(d.kind==='inc'){t=d.id?'Incidencia':'Registrar incidencia';h=dInc(d.id?S.incs[d.id]:null,d.extra)}
+ else if(d.kind==='dec'){t=d.id?'Decisión comercial':'Registrar decisión comercial';h=dDec(d.id?S.decs[d.id]:null)}
+ else if(d.kind==='launch'){t=d.id?'Editar lanzamiento':'Nuevo lanzamiento';h=dLaunch(d.id?S.launches[d.id]:null)}
+ else if(d.kind==='settings'){t='Opciones';h=dSettings()}
+ $('#dtitle').textContent=t;$('#dbody').innerHTML=h+teamList()}
+const opt=(o,v)=>Object.entries(o).map(([k,n])=>`<option value="${esc(k)}" ${k===v?'selected':''}>${esc(n)}</option>`).join('');
+function dAct(a){const evs=events().filter(e=>e.act===a.id);const cm=Object.entries(a.comments||{}).map(([id,c])=>({id,...c})).sort((x,y)=>(x.at||'').localeCompare(y.at||''));
+ const dd=a.due?a.due.slice(0,10):'',dt=a.due&&a.due.length>10?a.due.slice(11,16):'';
+ return `<label class="f">Nombre<input id="d-name" data-f="name" value="${esc(a.name)}"></label>
+ <div class="grid2"><label class="f">Estado<select id="d-status" data-f="status">${opt(ST,a.status)}</select></label><label class="f">Responsable<input id="d-owner" data-f="owner" list="team" value="${esc(a.owner||'')}" placeholder="Sin asignar"></label></div>
+ ${a.status==='blocked'?`<label class="f">Motivo de bloqueo<input id="d-br" data-f="blockReason" value="${esc(a.blockReason||'')}" placeholder="¿Qué lo impide?"></label>`:''}
+ ${isOver(a)?'<div class="pill over" style="justify-self:start">Vencida</div>':''}
+ <div class="grid2"><label class="f">Fecha límite<input type="date" id="d-dd" data-f="dued" value="${esc(dd)}"></label><label class="f">Hora (opcional)<input type="time" id="d-dt" data-f="duet" value="${esc(dt)}"></label></div>
+ <div class="grid2"><label class="f">Prioridad<select id="d-pri" data-f="priority">${opt(PRI,a.priority||'media')}</select></label><label class="f">Etapa<select id="d-stage" data-f="stage">${stagesOf(L()).map(s=>`<option value="${esc(s.id)}" ${s.id===a.stage?'selected':''}>${esc(s.name)}</option>`).join('')}</select></label></div>
+ <div class="row"><label class="row sm"><input type="checkbox" id="d-crit" data-f="critical" ${a.critical?'checked':''}> Actividad crítica</label><label class="row sm"><input type="checkbox" id="d-rec" data-f="rec" ${a.rec?'checked':''}> Control recurrente</label></div>
+ <label class="f">Descripción<textarea id="d-desc" data-f="desc" placeholder="Opcional">${esc(a.desc||'')}</textarea></label>
+ <label class="f">Enlace a evidencia o entregable<input type="url" id="d-ev" data-f="evidence" value="${esc(a.evidence||'')}" placeholder="https://…"></label>${safeUrl(a.evidence)?`<a class="sm" href="${esc(safeUrl(a.evidence))}" target="_blank" rel="noopener">Abrir evidencia ↗</a>`:''}
+ <div class="kv"><span>ID</span><span>${esc(a.id)}</span><span>Creada</span><span>${fdt(a.createdAt)}</span><span>Iniciada</span><span>${fdt(a.startedAt)}</span><span>Completada</span><span>${fdt(a.completedAt)}</span><span>Bloqueo acumulado</span><span>${blockedMs(a)?dur(blockedMs(a)):'—'}</span></div>
+ <div class="hr"></div><h3>Comentarios</h3>${cm.length?cm.map(c=>`<div class="sm"><span class="mut xs">${fdt(c.at)} · ${esc(who(c.by,c.byLabel))}</span><br>${esc(c.text)}</div>`).join(''):'<span class="mut sm">Sin comentarios.</span>'}
+ <div class="row"><input id="d-cm" placeholder="Escribe un comentario" style="flex:1"><button class="btn sm" data-a="comment" data-id="${esc(a.id)}">Añadir</button></div>
+ <div class="hr"></div><h3>Historial de esta actividad</h3>${evs.length?`<div class="list">${evs.slice(0,30).map(evRow).join('')}</div>`:'<span class="mut sm">Sin eventos.</span>'}
+ <div class="hr"></div><div class="row"><button class="btn sm" data-a="mv" data-d="-1" data-id="${esc(a.id)}">↑ Subir</button><button class="btn sm" data-a="mv" data-d="1" data-id="${esc(a.id)}">↓ Bajar</button><span class="sp"></span><button class="btn sm dan" data-a="delact" data-id="${esc(a.id)}">Eliminar</button></div>`}
+function dNewAct(sid){return `<label class="f">Nombre<input id="n-name" placeholder="¿Qué hay que hacer?"></label>
+ <label class="f">Etapa<select id="n-stage">${stagesOf(L()).map(s=>`<option value="${esc(s.id)}" ${s.id===sid?'selected':''}>${esc(s.name)}</option>`).join('')}</select></label>
+ <div class="grid2"><label class="f">Responsable<input id="n-owner" list="team"></label><label class="f">Fecha límite<input type="date" id="n-due"></label></div>
+ <div class="row"><label class="row sm"><input type="checkbox" id="n-crit"> Crítica</label><label class="row sm"><input type="checkbox" id="n-rec" ${stagesOf(L()).find(s=>s.id===sid)?.rec?'checked':''}> Control recurrente</label></div>
+ <div class="row"><button class="btn pri" data-a="saveact">Crear actividad</button></div>`}
+function dInc(i,extra){i=i||{status:'open',priority:'media',category:'Otro',stage:extra?.stage||currentStages(L())[0]||'',act:extra?.act||'',detectedAt:nowISO()};
+ const acts=i.stage?actsOf(i.stage):[];
+ return `<label class="f">Título<input id="i-title" value="${esc(i.title||'')}"></label>
+ <label class="f">Descripción<textarea id="i-desc">${esc(i.desc||'')}</textarea></label>
+ <div class="grid2"><label class="f">Etapa<select id="i-stage" data-a="istage"><option value="">—</option>${stagesOf(L()).map(s=>`<option value="${esc(s.id)}" ${s.id===i.stage?'selected':''}>${esc(s.name)}</option>`).join('')}</select></label>
+ <label class="f">Actividad relacionada<select id="i-act"><option value="">Ninguna</option>${acts.map(a=>`<option value="${esc(a.id)}" ${a.id===i.act?'selected':''}>${esc(a.name)}</option>`).join('')}</select></label></div>
+ <div class="grid2"><label class="f">Categoría<select id="i-cat">${CATS.map(c=>`<option ${c===i.category?'selected':''}>${esc(c)}</option>`).join('')}</select></label><label class="f">Prioridad<select id="i-pri">${opt(PRI,i.priority)}</select></label></div>
+ <div class="grid2"><label class="f">Responsable<input id="i-owner" list="team" value="${esc(i.owner||'')}"></label><label class="f">Estado<select id="i-status">${opt(IST,i.status)}</select></label></div>
+ <div class="grid2"><label class="f">Detectada<input type="datetime-local" id="i-det" value="${esc(isoWall(i.detectedAt))}"></label><label class="f">Resuelta<input type="datetime-local" id="i-res" value="${esc(isoWall(i.resolvedAt))}"></label></div>
+ <label class="f">Próxima acción (si continúa tras el cierre)<input id="i-next" value="${esc(i.next||'')}"></label>
+ <label class="f">Solución aplicada<textarea id="i-sol">${esc(i.solution||'')}</textarea></label>
+ <label class="f">Aprendizaje<textarea id="i-learn">${esc(i.learning||'')}</textarea></label>
+ <p class="mut xs">No registres datos personales ni financieros de clientes: enlaza al archivo oficial si hace falta.</p>
+ <div class="row"><button class="btn pri" data-a="saveinc" data-id="${esc(i.id||'')}">${i.id?'Guardar cambios':'Registrar incidencia'}</button></div>`}
+function dDec(x){x=x||{at:nowISO()};return `<label class="f">Decisión<textarea id="c-dec">${esc(x.decision||'')}</textarea></label>
+ <label class="f">Motivo<textarea id="c-reason">${esc(x.reason||'')}</textarea></label>
+ <div class="grid2"><label class="f">Fecha y hora<input type="datetime-local" id="c-at" value="${esc(isoWall(x.at))}"></label><label class="f">Etapa<select id="c-stage"><option value="">—</option>${stagesOf(L()).map(s=>`<option value="${esc(s.id)}" ${s.id===x.stage?'selected':''}>${esc(s.name)}</option>`).join('')}</select></label></div>
+ <div class="grid2"><label class="f">Responsable<input id="c-owner" list="team" value="${esc(x.owner||'')}"></label><label class="f">Persona que autoriza<input id="c-auth" list="team" value="${esc(x.authorizer||'')}"></label></div>
+ <label class="f">Evidencia o información que la motivó<textarea id="c-evid">${esc(x.evidence||'')}</textarea></label>
+ <label class="f">Resultado observado<textarea id="c-res">${esc(x.result||'')}</textarea></label>
+ <label class="f">Aprendizaje<textarea id="c-learn">${esc(x.learning||'')}</textarea></label>
+ <div class="row"><button class="btn pri" data-a="savedec" data-id="${esc(x.id||'')}">${x.id?'Guardar cambios':'Registrar decisión'}</button></div>`}
+function dLaunch(l){const isNew=!l;l=l||{dates:{},freq:'turno',shifts:['Mañana','Tarde','Noche'],links:[]};const d=l.dates||{};
+ const experts=[...new Set(Object.values(S.launches).map(x=>x.expert).filter(Boolean))];
+ return `<label class="f">Nombre del lanzamiento<input id="l-name" value="${esc(l.name||'')}" placeholder="Experto — Lanzamiento mes año"></label>
+ <div class="grid2"><label class="f">Experto<input id="l-expert" list="experts" value="${esc(l.expert||'')}"></label><label class="f">Producto<input id="l-product" value="${esc(l.product||'')}"></label></div>
+ <datalist id="experts">${experts.map(e=>`<option value="${esc(e)}">`).join('')}</datalist>
+ <label class="f">Responsable general<input id="l-owner" list="team" value="${esc(l.owner||'')}"></label>
+ <div class="grid3"><label class="f">Inicio<input type="date" id="l-start" value="${esc(d.start||'')}"></label><label class="f">Clase 1<input type="date" id="l-c1" value="${esc(d.c1||'')}"></label><label class="f">Clase 2<input type="date" id="l-c2" value="${esc(d.c2||'')}"></label>
+ <label class="f">Clase 3<input type="date" id="l-c3" value="${esc(d.c3||'')}"></label><label class="f">Apertura de carrito<input type="date" id="l-co" value="${esc(d.cartOpen||'')}"></label><label class="f">Cierre de carrito<input type="date" id="l-cc" value="${esc(d.cartClose||'')}"></label></div>
+ <div class="grid2"><label class="f">Controles recurrentes<select id="l-freq">${opt({turno:'Por turno',dia:'Diario'},l.freq||'turno')}</select></label><label class="f">Turnos (separados por coma)<input id="l-shifts" value="${esc((l.shifts||[]).join(', '))}"></label></div>
+ <label class="f">Enlaces a herramientas oficiales (uno por línea: Nombre | https://…)<textarea id="l-links" placeholder="Excel de bienvenidas | https://…">${esc((l.links||[]).map(x=>(x.name||'')+' | '+(x.url||'')).join('\n'))}</textarea></label>
+ ${isNew?`<label class="f">Estructura inicial<select id="l-base"><option value="">Plantilla limpia (8 etapas)</option>${Object.entries(S.launches).map(([id,x])=>`<option value="${esc(id)}">Duplicar estructura de: ${esc(x.name)}</option>`).join('')}</select></label><p class="mut xs">Duplicar copia etapas, actividades, responsables y marcas; todo inicia pendiente y sin fechas límite. El lanzamiento original no se modifica.</p>`:''}
+ <div class="row"><button class="btn pri" data-a="savelaunch" data-id="${esc(isNew?'':S.drawer.id)}">${isNew?'Crear lanzamiento':'Guardar cambios'}</button><span class="sp"></span>${!isNew?(l.status==='archived'?`<button class="btn" data-a="unarch">Reactivar</button>`:`<button class="btn" data-a="arch">Archivar lanzamiento</button>`):''}</div>`}
+function dSettings(){const m=S.mode;
+ return `<div class="infobox"><b>${m==='cloud'?'Datos compartidos':'Modo local'}</b><br>${m==='cloud'?'Los datos se guardan en la nube (Firebase Firestore) y no se borran. Todos los que entran con la contraseña del equipo ven y editan los mismos datos en vivo. Los cambios se firman con el nombre que cada quien escribió al entrar.':'No hay conexión con el almacenamiento compartido. Lo que captures solo vive en este navegador. Exporta un respaldo JSON con frecuencia.'}</div>
+ <label class="f">Zona horaria<select id="s-tz">${[...new Set([tz(),...TZS])].map(z=>`<option ${z===tz()?'selected':''}>${esc(z)}</option>`).join('')}</select></label>
+ <label class="f">Equipo (un nombre por línea, para sugerir responsables)<textarea id="s-team">${esc((S.settings.team||[]).join('\n'))}</textarea></label>
+ <div class="row"><button class="btn" data-a="savesettings">Guardar opciones</button></div>
+ ${S.me.id?'':`<label class="f">Tu nombre (solo en este navegador, para firmar cambios)<input id="s-me" value="${esc(S.me.local)}"></label><div class="row"><button class="btn sm" data-a="saveme">Guardar nombre</button><span class="sp"></span><button class="btn sm" data-a="logout">Cerrar sesión</button></div>`}
+ <div class="hr"></div><h3>Respaldos y exportación</h3>
+ <div class="row"><button class="btn" data-a="expjson">Exportar respaldo JSON</button><button class="btn" data-a="impjson">Importar respaldo JSON</button></div>
+ ${L()?`<div class="row"><button class="btn" data-a="csvacts">CSV de actividades</button><button class="btn" data-a="csvinc">CSV de incidencias</button></div>`:''}
+ <p class="mut xs">El respaldo incluye todos los lanzamientos, actividades, incidencias, decisiones, revisiones e historial. Importar escribe los documentos del archivo; no borra nada que no esté en él.</p>
+ <div class="hr"></div><p class="mut xs">Launch Control V1 · coordina y supervisa; no reemplaza WhatsApp, Fluxi, ManyChat, Sheets, Forms ni dashboards. No guarda datos de alumnas, comprobantes ni información financiera de clientes.</p>`}
+
+/* ---------- modal & toast ---------- */
+function closeModal(){$('#modal').classList.remove('on')}
+function confirmBox(msg,ok='Confirmar',danger){return new Promise(r=>{$('#mbox').innerHTML=`<div>${msg}</div><div class="row"><span class="sp"></span><button class="btn" id="m-no">Cancelar</button><button class="btn ${danger?'dan':'pri'}" id="m-yes">${esc(ok)}</button></div>`;$('#modal').classList.add('on');$('#m-yes').focus();$('#m-no').onclick=()=>{closeModal();r(false)};$('#m-yes').onclick=()=>{closeModal();r(true)}})}
+function progressModal(n,t){$('#mbox').innerHTML=`<b>Guardando…</b><div class="bar"><i style="width:${t?n*100/t:0}%"></i></div><span class="mut sm">${n} de ${t}</span>`;$('#modal').classList.add('on')}
+function textBox(name,text){$('#mbox').innerHTML=`<b>${esc(name)}</b><p class="mut sm" style="margin:0">La descarga no está disponible en esta vista. Copia el contenido y guárdalo en un archivo con ese nombre.</p><textarea readonly id="m-txt">${esc(text)}</textarea><div class="row"><span class="sp"></span><button class="btn" id="m-copy">Copiar</button><button class="btn pri" id="m-close">Cerrar</button></div>`;$('#modal').classList.add('on');$('#m-close').onclick=closeModal;$('#m-copy').onclick=async()=>{try{await navigator.clipboard.writeText(text);toast('Copiado')}catch(e){$('#m-txt').select();toast('Selecciona y copia manualmente')}}}
+let tt;function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),3500)}
+
+/* ---------- export / import ---------- */
+async function saveFile(name,text){try{const type=name.endsWith('.csv')?'text/csv;charset=utf-8':'application/json;charset=utf-8';const url=URL.createObjectURL(new Blob([text],{type}));const a=document.createElement('a');a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),4000);toast('Descargado: '+name)}catch(e){textBox(name,text)}}
+async function exportAll(){toast('Preparando respaldo…');const docs={};const put=(c,xs)=>xs.forEach(({id,...d})=>docs[c+'/'+id]=d);
+ try{const ls=await store.all('launches');put('launches',ls);put('config',await store.all('config'));for(const l of ls)for(const c of ['acts','incs','decs','revs','logs'])put(`launches/${l.id}/${c}`,await store.all(`launches/${l.id}/${c}`));
+ await saveFile(`launch-control-respaldo-${today()}.json`,JSON.stringify({app:'launch-control',version:1,exportedAt:nowISO(),timezone:tz(),docs},null,1))}catch(e){toast('No se pudo leer todo para el respaldo. Inténtalo de nuevo.')}}
+async function importFile(file){let j;try{j=JSON.parse(await file.text())}catch(e){toast('El archivo no es un JSON válido');return}
+ if(j?.app!=='launch-control'||typeof j.docs!=='object'){toast('El archivo no es un respaldo de Launch Control');return}
+ const paths=Object.keys(j.docs).filter(p=>/^(launches|config)(\/[\w.~:@+-]+)+$/.test(p)&&p.split('/').length%2===0);
+ if(!await confirmBox(`Se escribirán <b>${paths.length}</b> documentos del respaldo del ${esc(fdt(j.exportedAt))}. Los que tengan el mismo ID se reemplazarán; nada más se borra.`,'Importar'))return;
+ let n=0;progressModal(0,paths.length);try{for(const p of paths){await store.set(p,j.docs[p]);progressModal(++n,paths.length)}}catch(e){closeModal();toast('Importación interrumpida: '+n+' de '+paths.length+' documentos.');return}
+ closeModal();if(S.cur)logEv('data_imported',{note:paths.length+' documentos'});toast('Respaldo importado');lpT={}}
+const csvq=v=>{const s=String(v??'');return /[",\n;]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s};
+const csv=rows=>'\ufeff'+rows.map(r=>r.map(csvq).join(',')).join('\n');
+function csvActs(){const l=L(),rows=[['ID','Etapa','Actividad','Estado','Vencida','Completada tarde','Prioridad','Crítica','Recurrente','Responsable','Fecha límite','Creada','Iniciada','Completada','Ejecución (min)','Bloqueo acumulado (min)','Motivo de bloqueo','Evidencia','Comentarios']];
+ stagesOf(l).forEach(s=>actsOf(s.id).forEach(a=>rows.push([a.id,s.name,a.name,ST[a.status],isOver(a)?'Sí':'No',lateDone(a)?'Sí':'No',PRI[a.priority]||'',a.critical?'Sí':'No',a.rec?'Sí':'No',a.owner||'',a.due||'',isoWall(a.createdAt),isoWall(a.startedAt),isoWall(a.completedAt),a.startedAt&&a.completedAt?Math.round((Date.parse(a.completedAt)-Date.parse(a.startedAt))/6e4):'',Math.round(blockedMs(a)/6e4),a.blockReason||'',a.evidence||'',Object.keys(a.comments||{}).length])));
+ saveFile(`actividades-${slug(l.name)}-${today()}.csv`,csv(rows))}
+function csvInc(){const l=L(),rows=[['ID','Título','Descripción','Etapa','Actividad','Categoría','Prioridad','Responsable','Estado','Detectada','Resuelta','Resolución (min)','Próxima acción','Solución','Aprendizaje']];
+ Object.values(S.incs).forEach(i=>rows.push([i.id,i.title,i.desc||'',stageName(i.stage),S.acts[i.act]?.name||'',i.category,PRI[i.priority]||'',i.owner||'',IST[i.status],isoWall(i.detectedAt),isoWall(i.resolvedAt),i.resolvedAt&&i.detectedAt?Math.round((Date.parse(i.resolvedAt)-Date.parse(i.detectedAt))/6e4):'',i.next||'',i.solution||'',i.learning||'']));
+ saveFile(`incidencias-${slug(l.name)}-${today()}.csv`,csv(rows))}
+const slug=s=>String(s||'lanzamiento').normalize('NFD').replace(/[^\w\s-]/g,'').trim().replace(/\s+/g,'-').toLowerCase().slice(0,40);
+
+/* ---------- actions ---------- */
+const val=id=>($('#'+id)?.value||'').trim();
+document.addEventListener('click',async e=>{const t=e.target.closest('[data-a]');if(!t)return;const a=t.dataset.a,id=t.dataset.id;
+ if(['af','hf','revdate','revshift','reviewer','rcom','istage'].includes(a))return;
+ if(a==='check'){e.preventDefault();const x=S.acts[id];if(!x)return;await setStatus(x,x.status==='done'?'pending':'done');return}
+ if(a==='close'){closeDrawer();return}
+ if(a==='view'){S.view=t.dataset.v;location.hash=S.view;closeDrawer();rr();window.scrollTo(0,0);return}
+ if(a==='pick'||a==='openl'){select(id);S.view='general';location.hash='general';rr();return}
+ if(a==='sub'){S.sub=t.dataset.v;rr();return}
+ if(a==='toggle'){const st=stagesOf(L()).find(s=>s.id===id);S.open[id]=!(S.open[id]??false);rr();return}
+ if(a==='expand'){stagesOf(L()).forEach(s=>S.open[s.id]=true);rr();return}
+ if(a==='collapse'){S.open={};rr();return}
+ if(a==='gorec'){S.view='actividades';S.open[id]=true;location.hash='actividades';rr();return}
+ if(a==='act'){openDrawer('act',id);return}
+ if(a==='newact'){openDrawer('newact',id);return}
+ if(a==='inc'){openDrawer('inc',id);return}
+ if(a==='newinc'){openDrawer('inc',null);return}
+ if(a==='dec'){openDrawer('dec',id);return}
+ if(a==='newdec'){openDrawer('dec',null);return}
+ if(a==='newlaunch'){openDrawer('launch',null);return}
+ if(a==='editlaunch'){openDrawer('launch',S.cur);return}
+ if(a==='settings'){openDrawer('settings');return}
+ if(a==='more'){S.histN+=200;rr();return}
+ if(a==='cmp'){loadCmp();return}
+ if(a==='expjson'){exportAll();return}
+ if(a==='impjson'){$('#impfile').value='';$('#impfile').click();return}
+ if(a==='csvacts'){csvActs();return}
+ if(a==='csvinc'){csvInc();return}
+ if(a==='saveme'){S.me.local=val('s-me');lsSet('lc-name',S.me.local);toast('Nombre guardado en este navegador');rr();return}
+ if(a==='logout'){try{localStorage.removeItem('lc-auth')}catch(e){}location.reload();return}
+ if(a==='savesettings'){const team=val('s-team').split('\n').map(x=>x.trim()).filter(Boolean);S.settings={tz:val('s-tz')||'America/Mexico_City',team};await store.set('config/settings',S.settings);toast('Opciones guardadas');rr();return}
+ if(a==='comment'){const x=S.acts[id],txt=val('d-cm');if(!x||!txt)return;const cid='c'+rid();await store.update(apath(x),{comments:{[cid]:{text:txt,at:nowISO(),by:S.me.id||null,byLabel:S.me.id?null:(S.me.local||null)}}});aev(x,'comment_added',{note:txt.slice(0,120)});$('#d-cm').value='';drawDrawer();return}
+ if(a==='mv'){const x=S.acts[id];const sib=actsOf(x.stage);const i=sib.indexOf(x),j=i+ +t.dataset.d;if(j<0||j>=sib.length)return;const y=sib[j];const ox=x.order||0,oy=y.order||0;const nx=oy===ox?oy+(+t.dataset.d):oy;await editAct(x,'order',nx);await editAct(y,'order',ox);drawDrawer();return}
+ if(a==='delact'){const x=S.acts[id];const hist=x.status!=='pending'||Object.keys(x.comments||{}).length||events().some(ev=>ev.act===id);
+  if(!await confirmBox(hist?`<b>Esta actividad tiene historial.</b><br>¿Eliminar «${esc(x.name)}»? Sus eventos se conservan en el historial del lanzamiento.`:`¿Eliminar «${esc(x.name)}»?`,'Eliminar',true))return;
+  aev(x,'act_deleted');closeDrawer();await store.del(apath(x));toast('Actividad eliminada');return}
+ if(a==='saveact'){const n=val('n-name');if(!n){toast('Escribe un nombre');return}const sid=val('n-stage');const sib=actsOf(sid);const aid='a'+rid(),now=nowISO();
+  const doc={name:n,stage:sid,desc:'',owner:val('n-owner'),due:val('n-due'),status:'pending',priority:'media',critical:$('#n-crit').checked,rec:$('#n-rec').checked,order:(sib.length?Math.max(...sib.map(x=>x.order||0)):0)+10,createdAt:now,startedAt:null,completedAt:null,blockedAt:null,blockedMs:0,blockReason:'',evidence:'',comments:{}};
+  await store.set(`launches/${S.cur}/acts/${aid}`,doc);logEv('act_created',{stage:sid,act:aid,actName:n,owner:doc.owner});closeDrawer();toast('Actividad creada');return}
+ if(a==='saveinc'){const title=val('i-title');if(!title){toast('Escribe un título');return}const old=id?S.incs[id]:null,iid=id||'i'+rid();
+  let st=val('i-status'),res=val('i-res')?wallToISO(val('i-res')):null;if(st==='resolved'&&!res)res=nowISO();if(st!=='resolved')res=null;
+  const doc={title,desc:val('i-desc'),stage:val('i-stage'),act:val('i-act'),category:val('i-cat'),priority:val('i-pri'),owner:val('i-owner'),status:st,detectedAt:val('i-det')?wallToISO(val('i-det')):(old?.detectedAt||nowISO()),resolvedAt:res,next:val('i-next'),solution:val('i-sol'),learning:val('i-learn'),createdAt:old?.createdAt||nowISO(),createdBy:old?.createdBy??(S.me.id||null)};
+  await store.set(`launches/${S.cur}/incs/${iid}`,doc);
+  const an=S.acts[doc.act]?.name||null;
+  if(!old)logEv('incident_created',{stage:doc.stage,act:doc.act||null,actName:an,note:title,owner:doc.owner});
+  if(old&&old.status!==st)logEv(st==='resolved'?'incident_resolved':'incident_status',{stage:doc.stage,act:doc.act||null,actName:an,note:title,from:IST[old.status],to:IST[st],owner:doc.owner});
+  else if(!old&&st==='resolved')logEv('incident_resolved',{stage:doc.stage,note:title});
+  closeDrawer();toast(old?'Incidencia actualizada':'Incidencia registrada');return}
+ if(a==='savedec'){const dec=val('c-dec');if(!dec){toast('Describe la decisión');return}const old=id?S.decs[id]:null,did=id||'d'+rid();
+  const doc={decision:dec,reason:val('c-reason'),at:val('c-at')?wallToISO(val('c-at')):nowISO(),stage:val('c-stage'),owner:val('c-owner'),authorizer:val('c-auth'),evidence:val('c-evid'),result:val('c-res'),learning:val('c-learn'),createdAt:old?.createdAt||nowISO(),createdBy:old?.createdBy??(S.me.id||null)};
+  await store.set(`launches/${S.cur}/decs/${did}`,doc);if(!old)logEv('decision_created',{stage:doc.stage,note:dec.slice(0,120),owner:doc.owner});closeDrawer();toast(old?'Decisión actualizada':'Decisión registrada');return}
+ if(a==='savelaunch'){const name=val('l-name');if(!name){toast('Escribe el nombre del lanzamiento');return}
+  const f={name,expert:val('l-expert'),product:val('l-product'),owner:val('l-owner'),dates:{start:val('l-start'),c1:val('l-c1'),c2:val('l-c2'),c3:val('l-c3'),cartOpen:val('l-co'),cartClose:val('l-cc')},freq:val('l-freq'),shifts:val('l-shifts').split(',').map(x=>x.trim()).filter(Boolean),links:val('l-links').split('\n').map(x=>{const [n,...u]=x.split('|');return{name:(n||'').trim(),url:u.join('|').trim()}}).filter(x=>x.name||x.url)};
+  if(id){const old=S.launches[id];await store.update('launches/'+id,f);const ch=['name','expert','product','owner'].filter(k=>(old[k]||'')!==f[k]).concat(JSON.stringify(old.dates||{})!==JSON.stringify(f.dates)?['fechas']:[]);if(ch.length)logEv('launch_edited',{note:'Cambios: '+ch.join(', ')},id);closeDrawer();toast('Lanzamiento guardado');return}
+  const base=val('l-base');closeDrawer();await createLaunch(f,base||null);S.view='general';location.hash='general';rr();return}
+ if(a==='arch'){const l=L();const open=Object.values(S.incs).filter(i=>i.status!=='resolved').length;if(!await confirmBox(`¿Archivar «${esc(l.name)}»? Pasará a históricos y se podrá consultar.${open?`<br><br>${open} incidencias abiertas seguirán abiertas con su responsable y próxima acción.`:''}`,'Archivar'))return;
+  await store.update('launches/'+S.cur,{status:'archived',archivedAt:nowISO()});logEv('launch_archived');closeDrawer();toast('Lanzamiento archivado');return}
+ if(a==='unarch'){await store.update('launches/'+S.cur,{status:'active',archivedAt:null});logEv('launch_unarchived');closeDrawer();return}
+ if(a==='mkrev'){const sid=id,l=L(),sh=shiftsOf(l),sel=S.revSel[sid]||{date:today(),shift:sh[0]};const r=revId(sid,sel.date,sel.shift);if(S.revs[r])return;
+  S.revSel[sid]=sel;await store.set(`launches/${S.cur}/revs/${r}`,{stage:sid,date:sel.date,shift:sel.shift,createdAt:nowISO(),by:S.me.id||null,byLabel:S.me.id?null:(S.me.local||null),reviewer:S.me.id?'':(S.me.local||''),results:{}});
+  logEv('review_created',{stage:sid,note:fd(sel.date)+' · '+sel.shift});return}
+ if(a==='pickrev'){S.revSel[id]={date:t.dataset.d,shift:t.dataset.s};rr();return}
+ if(a==='mark'){const r=S.revs[t.dataset.rev],x=S.acts[id];if(!r||!x)return;const k=t.dataset.r;const prev=r.results?.[id]?.r;if(prev===k)return;
+  const p={r:k,at:nowISO(),by:S.me.id||null,byLabel:S.me.id?null:(S.me.local||null)};S.revs[t.dataset.rev]=merge(r,{results:{[id]:p}});rr();
+  await store.update(`launches/${S.cur}/revs/${t.dataset.rev}`,{results:{[id]:p}});aev(x,'review_check',{from:prev?RR[prev]:null,to:RR[k],note:fd(r.date)+' · '+r.shift});
+  if(k==='inc'&&await confirmBox('¿Registrar también una incidencia para este control?','Registrar incidencia'))openDrawer('inc',null,{stage:x.stage,act:x.id});return}
+});
+document.addEventListener('change',async e=>{const t=e.target;
+ if(t.id==='impfile'){if(t.files[0])importFile(t.files[0]);return}
+ if(t.id==='msel'){select(t.value);if(S.view==='lanzamientos')S.view='general';rr();return}
+ const a=t.dataset.a;
+ if(a==='af'){S.af[t.dataset.k]=t.value;t.blur();rr();return}
+ if(a==='hf'){S.hf[t.dataset.k]=t.value;t.blur();rr();return}
+ if(a==='revdate'||a==='revshift'){const sid=t.dataset.id,sh=shiftsOf(L());S.revSel[sid]={date:$('#rd-'+sid).value||today(),shift:$('#rs-'+sid).value||sh[0]};t.blur();rr();return}
+ if(a==='reviewer'){const r=S.revs[t.dataset.id];if(r&&(r.reviewer||'')!==t.value.trim())await store.update(`launches/${S.cur}/revs/${t.dataset.id}`,{reviewer:t.value.trim()});return}
+ if(a==='rcom'){const r=S.revs[t.dataset.rev],x=S.acts[t.dataset.id];if(!r||!x)return;const c=t.value.trim();if((r.results?.[x.id]?.c||'')===c)return;
+  await store.update(`launches/${S.cur}/revs/${t.dataset.rev}`,{results:{[x.id]:{c,cAt:nowISO(),...(r.results?.[x.id]?.r?{}:{r:'nr',at:nowISO(),by:S.me.id||null,byLabel:S.me.id?null:(S.me.local||null)})}}});aev(x,'comment_added',{note:'Revisión '+fd(r.date)+' '+r.shift+': '+c.slice(0,100)});return}
+ if(a==='istage'){const sid=t.value;$('#i-act').innerHTML='<option value="">Ninguna</option>'+(sid?actsOf(sid):[]).map(x=>`<option value="${esc(x.id)}">${esc(x.name)}</option>`).join('');return}
+ const f=t.dataset.f;if(!f||S.drawer?.kind!=='act')return;const x=S.acts[S.drawer.id];if(!x)return;
+ if(f==='status'){let reason='';if(t.value==='blocked'){reason=await askReason();if(reason===null){t.value=x.status;return}}await setStatus(x,t.value,reason);t.blur();drawDrawer();return}
+ if(f==='dued'||f==='duet'){const dd=$('#d-dd').value,dt=$('#d-dt').value;await editAct(x,'due',dd?(dt?dd+'T'+dt:dd):'');return}
+ if(f==='critical'||f==='rec'){await editAct(x,f,t.checked);return}
+ if(f==='name'&&!t.value.trim()){t.value=x.name;return}
+ await editAct(x,f,f==='name'?t.value.trim():t.value);if(f==='stage'){t.blur();drawDrawer()}
+});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){if($('#modal').classList.contains('on'))return;closeDrawer()}if(e.key==='Enter'&&e.target.id==='d-cm'){e.preventDefault();document.querySelector('[data-a=comment]')?.click()}});
+function askReason(){return new Promise(r=>{$('#mbox').innerHTML=`<b>Motivo de bloqueo</b><input id="m-r" placeholder="¿Qué impide avanzar? (opcional)"><div class="row"><span class="sp"></span><button class="btn" id="m-no">Cancelar</button><button class="btn pri" id="m-yes">Marcar bloqueada</button></div>`;$('#modal').classList.add('on');setTimeout(()=>$('#m-r').focus(),30);$('#m-no').onclick=()=>{closeModal();r(null)};$('#m-yes').onclick=()=>{const v=$('#m-r').value.trim();closeModal();r(v)};$('#m-r').onkeydown=ev=>{if(ev.key==='Enter')$('#m-yes').click()}})}
+window.addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(VIEWS.some(v=>v[0]===h)&&h!==S.view){S.view=h;rr()}});
+setInterval(()=>{if(S.ready&&!S.drawer)rr()},60000);
+
+/* ---------- boot ---------- */
+function initFirebase(){
+ if(!CFG_OK||!window.firebase?.firestore)return null;
+ try{const app=firebase.apps.length?firebase.app():firebase.initializeApp(window.FIREBASE_CONFIG);const db=app.firestore();
+  db.settings({ignoreUndefinedProperties:true,merge:true});
+  db.enablePersistence({synchronizeTabs:true}).catch(()=>{});
+  return db}catch(e){console.error(e);return null}}
+async function start(){
+ S.boot={};const h=location.hash.slice(1);if(VIEWS.some(v=>v[0]===h))S.view=h;
+ render();
+ S.me.local=lsGet('lc-name')||'';
+ const db=initFirebase();
+ if(db){DB=db;S.mode='cloud'}else{lload();S.mode='local'}
+ rr();subRoot()}
+
+/* ---------- acceso con contraseña del equipo (seguimiento interno, no es seguridad fuerte) ---------- */
+const PASS_HASH='42a677ce2c63168721eb7577312ecdc51043774f95ee20d2f95808a3f046ceab';
+async function sha256(s){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
+function gate(){
+ if(lsGet('lc-auth')===PASS_HASH&&lsGet('lc-name')){start();return}
+ const g=$('#gate');g.hidden=false;$('#g-name').value=lsGet('lc-name')||'';setTimeout(()=>$('#g-pass').focus(),30);
+ $('#gform').onsubmit=async ev=>{ev.preventDefault();const p=$('#g-pass').value.trim().toLowerCase(),n=$('#g-name').value.trim();
+  if(!n){$('#g-err').textContent='Escribe tu nombre.';return}
+  let h='';try{h=await sha256(p)}catch(e){$('#g-err').textContent='Abre la página desde https:// para poder entrar.';return}
+  if(h!==PASS_HASH){$('#g-err').textContent='Contraseña incorrecta.';$('#g-pass').select();return}
+  lsSet('lc-auth',PASS_HASH);lsSet('lc-name',n);g.hidden=true;start()}}
+gate();
+}
+</script>
+</body>
+</html>
